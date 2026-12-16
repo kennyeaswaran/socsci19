@@ -28,6 +28,7 @@ chatbots/             "Same prompt, many chatbots" (briefs: names-histogram.md)
   js/defaults.js      starting prompts and chatbots (copied to the database once)
   js/parse.js         pasted text -> names or a number
   js/tally.js         all counting, groups, spreadsheet export
+  js/patch.js         changes to groups; read its warning about empty maps
   js/store-*.js       the database, and an in-memory stand-in with the same functions
   js/session.js       sign-in and live data for the instructor pages
   js/student.js  board.js  control.js   one mount function per page

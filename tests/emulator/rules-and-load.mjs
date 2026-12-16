@@ -2,8 +2,9 @@
 // Firestore emulator. See "Testing" in CLAUDE.md for how to start it.
 import assert from 'node:assert/strict';
 import { initializeApp, deleteApp } from 'firebase/app';
-import { getFirestore, connectFirestoreEmulator, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp, onSnapshot, Timestamp, setLogLevel } from 'firebase/firestore';
+import { getFirestore, connectFirestoreEmulator, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp, onSnapshot, Timestamp, setLogLevel, deleteField } from 'firebase/firestore';
 import { defaultConfig } from '../../chatbots/js/defaults.js';
+import { forFirestore } from '../../chatbots/js/patch.js';
 import { simAnswers } from '../../chatbots/js/sim.js';
 setLogLevel('silent');
 
@@ -49,6 +50,14 @@ for (const [who, db] of Object.entries(people)) {
 await updateDoc(cfg(teacher), { open: false });
 for (const [who, db] of Object.entries(people)) { await deny(`${who}: send when closed`, setDoc(doc(ans(db)), good())); await deny(`${who}: delete when closed`, deleteDoc(doc(ans(db), `t${n}${who.length}`))); }
 console.log(`rules: ${checks} checks passed`);
+
+// A batch with no new groups must not erase the ones already there.
+const g = doc(teacher, 'chatbotRounds', 'r1', 'groups', 'history');
+await setDoc(g, forFirestore({ groups: { g1: { label: 'ENIAC' }, g2: { label: 'ELIZA', into: 'g1' } }, assign: { a: ['g1'] } }, deleteField), { merge: true });
+await setDoc(g, forFirestore({ groups: {}, assign: { b: ['s3'] } }, deleteField), { merge: true });
+await setDoc(g, forFirestore({ groups: { g2: { into: undefined } } }, deleteField), { merge: true });
+assert.deepEqual((await getDoc(g)).data(), { groups: { g1: { label: 'ENIAC' }, g2: { label: 'ELIZA' } }, assign: { a: ['g1'], b: ['s3'] } });
+console.log('groups: earlier groups survive later batches');
 
 // 108 students, each with the page open, sending 5 replies over about 20 seconds.
 await setDoc(doc(teacher, 'chatbotRounds', 'load'), { name: 'Load', startedAt: serverTimestamp() });

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { tallyNames, sharedFavorites, tallyNumbers, tallyGroups, toCsv } from '../chatbots/js/tally.js';
 import { buildRequest, toPatch, startGrouper, settings } from '../chatbots/js/grouper.js';
 import { defaultConfig, NO_ANSWER } from '../chatbots/js/defaults.js';
+import { prune, mergeLikeFirestore } from '../chatbots/js/patch.js';
 import { memoryStore } from '../chatbots/js/store-memory.js';
 
 const cfg = defaultConfig('r', 'R');
@@ -75,6 +76,20 @@ test('the grouper sorts everything, then stops calling; the cap stops it', async
   settings.cap = 0.0001; await store.submit({ bot: 'claude', prompt: 'history', value: 'fact 1', table: null, device: 'd' });
   g.update({ config, answers, groupDocs }); await g.tick(); assert.equal(calls, 3);
   g.stop();
+});
+test('a patch never carries an empty map, which Firestore would read as "erase this"', () => {
+  assert.deepEqual(prune({ groups: {}, assign: { a: ['s1'] } }), { assign: { a: ['s1'] } });
+  assert.deepEqual(prune({ groups: { g1: {} } }), {});
+  assert.deepEqual(prune({ groups: { g1: { into: undefined } } }), { groups: { g1: { into: undefined } } });
+  // and this is what happens without it
+  assert.deepEqual(mergeLikeFirestore({ groups: { g1: { label: 'x' } } }, { groups: {} }), { groups: {} });
+});
+test('a batch that needs no new group leaves the earlier groups and renames alone', async () => {
+  const store = memoryStore(); let docs; store.watchGroups('demo', (g) => { docs = g; });
+  await store.patchGroups('demo', 'history', { groups: { g1: { label: 'ENIAC' } }, assign: { a: ['g1'] } });
+  await store.patchGroups('demo', 'history', { groups: { g1: { label: 'The ENIAC programmers' } } });
+  await store.patchGroups('demo', 'history', { groups: {}, assign: { b: ['s3'] } });
+  assert.deepEqual(docs.history, { groups: { g1: { label: 'The ENIAC programmers' } }, assign: { a: ['g1'], b: ['s3'] } });
 });
 test('spreadsheet export neutralizes formulas', () => {
   const csv = toCsv(cfg, [A('1', 'claude', 'history', '=HYPERLINK("x")')], {});

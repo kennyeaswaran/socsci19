@@ -1,16 +1,8 @@
 // A stand-in for the database, used by demo.html and the tests. Same functions
 // as store-firestore.js; nothing leaves the page.
 import { defaultConfig } from './defaults.js';
+import { prune, mergeLikeFirestore } from './patch.js';
 
-const merge = (a, b) => {
-  const out = { ...(a || {}) };
-  for (const [k, v] of Object.entries(b)) {
-    if (v === undefined) delete out[k];
-    else if (v && typeof v === 'object' && !Array.isArray(v)) out[k] = merge(out[k], v);
-    else out[k] = v;
-  }
-  return out;
-};
 
 export function memoryStore({ signedIn = true } = {}) {
   let config = { ...defaultConfig('demo', 'Demo round'), open: true };
@@ -50,7 +42,7 @@ export function memoryStore({ signedIn = true } = {}) {
     watchGroups: (rid, cb) => sub('groups', () => cb(round(rid).groups)),
     async patchGroups(rid, pid, patch) {
       const r = round(rid);
-      r.groups = { ...r.groups, [pid]: merge(r.groups[pid], patch) };
+      r.groups = { ...r.groups, [pid]: mergeLikeFirestore(r.groups[pid], prune(patch)) };
       tell('groups');
     },
     async startRound(id, name) { round(id).name = name; await this.saveConfig({ roundId: id, roundName: name, open: false, reveal: {} }); tell('answers'); tell('groups'); },

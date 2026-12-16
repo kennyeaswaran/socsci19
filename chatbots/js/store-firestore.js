@@ -6,14 +6,10 @@ import {
   updateDoc, deleteDoc, writeBatch, serverTimestamp, query, orderBy, deleteField,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { defaultConfig } from './defaults.js';
+import { forFirestore } from './patch.js';
 
 const when = (t) => (t?.toMillis ? t.toMillis() : Date.now());
 const toAnswer = (d) => ({ ...d.data(), id: d.id, at: when(d.data().at) });
-
-// undefined in a patch means "remove this field"
-const withDeletes = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k,
-  v === undefined ? deleteField()
-    : v && typeof v === 'object' && !Array.isArray(v) ? withDeletes(v) : v]));
 
 export async function firestoreStore({ instructor = false, emulator = null } = {}) {
   const db = getFirestore(app);
@@ -56,7 +52,10 @@ export async function firestoreStore({ instructor = false, emulator = null } = {
       }
     },
     watchGroups: (rid, cb, onError) => onSnapshot(groupsRef(rid), (s) => cb(Object.fromEntries(s.docs.map((d) => [d.id, d.data()]))), onError),
-    patchGroups: (rid, pid, patch) => setDoc(doc(groupsRef(rid), pid), withDeletes(patch), { merge: true }),
+    async patchGroups(rid, pid, patch) {
+      const p = forFirestore(patch, deleteField);
+      if (Object.keys(p).length) await setDoc(doc(groupsRef(rid), pid), p, { merge: true });
+    },
 
     async startRound(id, name) {
       await setDoc(roundRef(id), { name, startedAt: serverTimestamp() });

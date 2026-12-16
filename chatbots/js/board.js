@@ -145,20 +145,23 @@ export function mountBoard(root, store, { grouper: useGrouper = true, keys = tru
     const order = botOrder(st.config, answers);
     if (!order.length) return empty('No replies yet.');
     if (!rows.length) return empty(`${plural(answers.length, 'reply', 'replies')} in, not sorted into groups yet.`);
-    const top = rows.slice(0, 9); const rest = rows.slice(9);
+    const top = rows.slice(0, 9); const rest = rows.slice(9); const growing = [];
     main.replaceChildren(h('div', { class: 'chart groups' },
-      h('p', { class: 'legend' }, h('span', { class: 'ramp' }, 'Share of that chatbot’s replies', h('i', { class: 'r' }), '0 to 100%'),
+      h('p', { class: 'legend' }, h('span', { class: 'key' }, 'Share of that chatbot\u2019s replies'),
         p.multi && h('span', {}, 'A reply can count in several rows'),
         ungrouped.length > 0 && h('span', {}, `${plural(ungrouped.length, 'reply', 'replies')} not sorted yet`)),
-      h('table', { style: { '--bots': order.length } },
+      h('table', { style: { '--rows': top.length } },
         h('thead', {}, h('tr', {}, h('td'), order.map((b) => h('th', { scope: 'col' }, b.name, h('span', {}, plural(totals.get(b.id) || 0, 'reply', 'replies')))))),
         h('tbody', {}, top.map((r) => h('tr', {}, h('th', { scope: 'row' }, r.label), order.map((b) => {
           const list = r.row.get(b.id) || []; const of = totals.get(b.id) || 0; const share = of ? list.length / of : 0;
-          const td = h('td', {}, h('button', { type: 'button', class: share > .55 ? 'dark' : '', style: { '--share': share }, disabled: !list.length, onclick: () => openSheet(r.label, b.name, list) }, list.length ? `${Math.round(share * 100)}%` : ''));
+          const id = `${st.config.roundId}/${p.id}/${r.id}/${b.id}`; const w = `${share * 100}%`;
+          const fill = h('i', {}); fill.style.width = widths.get(id) || '0%'; growing.push([fill, w]); widths.set(id, w);
+          const td = h('td', {}, h('button', { type: 'button', disabled: !list.length, onclick: () => openSheet(r.label, b.name, list) }, h('span', {}, list.length ? `${Math.round(share * 100)}%` : ''), fill));
           if (list.length) tipOn(td.firstChild, `${r.label}: ${list.length} of ${plural(of, `${b.name} reply`, `${b.name} replies`)} (${Math.round(share * 100)}%). Click to read them.`);
           return td;
         }))))),
-      rest.length > 0 && h('p', { class: 'muted more' }, `${plural(rest.length, 'smaller group')} not shown: ${rest.slice(0, 4).map((r) => r.label).join('; ')}${rest.length > 4 ? '…' : ''}`)));
+      rest.length > 0 && h('p', { class: 'muted more' }, `${plural(rest.length, 'smaller group')} not shown: ${rest.slice(0, 4).map((r) => r.label).join('; ')}${rest.length > 4 ? '\u2026' : ''}`)));
+    requestAnimationFrame(() => requestAnimationFrame(() => growing.forEach(([el, w]) => { el.style.width = w; })));
   }
 
   function openSheet(label, bot, list) {
