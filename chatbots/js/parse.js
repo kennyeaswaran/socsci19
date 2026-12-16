@@ -25,6 +25,27 @@ const clean = (s) => s
 // "Elara – a botanist" -> "Elara"
 const cutDescription = (s) => s.split(/\s[-–—]\s|\s?[–—]\s?|[:(\[\/|]/)[0].trim();
 
+// Some chatbots' lists lose their line breaks when copied, leaving names with
+// only spaces between them. Finds the longest run of capitalized words, so an
+// introduction or a closing sentence on the same line is left out. (A name
+// with a space in it, like Mary Ann, comes out as two.)
+const CAPITALIZED = /^\p{Lu}[\p{L}\p{M}'\u2019\u02bc.\-\u2010\u2011]*$/u;
+function spacedNames(line) {
+  const wide = line.trim().split(/\t+|[ \u00a0]{2,}/).map((p) => p.trim()).filter(Boolean);
+  if (wide.length >= 4 && wide.every((p) => toName(p) && clean(p).split(' ').length <= 2)) return wide.map(toName);
+  const words = clean(line).split(' ').filter((w) => !/^\d{1,3}[.)]?$/.test(w));
+  let best = []; let run = [];
+  const end = (cutLast) => { if (cutLast) run.pop(); if (run.length > best.length) best = run; run = []; };
+  for (const w of words) {
+    const bare = w.replace(/[.,;!?]+$/, '');
+    if (CAPITALIZED.test(bare) && !/:$/.test(w)) { run.push(bare); if (/[.!?]$/.test(w)) end(false); }
+    // a lower-case word means the capitalized word before it began a sentence
+    else end(!/:$/.test(w));
+  }
+  end(false);
+  return best.length >= 4 ? best.map(toName).filter(Boolean) : [];
+}
+
 function toName(raw) {
   let s = cutDescription(clean(raw)).replace(/^[^\p{L}]+|[.,;!?\s]+$/gu, '').trim();
   if (!s || s.length > 30 || !NAME.test(s)) return null;
@@ -35,7 +56,7 @@ function toName(raw) {
 
 export function parseNames(text) {
   if (!text || !text.trim()) return [];
-  let lines = text.replace(/\r/g, '').split('\n').map((l) => l.trim()).filter(Boolean);
+  let lines = text.replace(/\r\n?|[\u2028\u2029\u0085\v\f]/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean);
 
   // "1. Elara 2. Kael 3. Mira" all on one line
   lines = lines.flatMap((l) => {
@@ -57,7 +78,11 @@ export function parseNames(text) {
       const good = parts.map(toName).filter(Boolean);
       // a sentence that happens to have commas gives mostly long, non-name parts
       if (good.length >= parts.filter((p) => p.trim()).length * 0.7) { out.push(...good); continue; }
-      if (!MARKER.test(line)) continue;
+      if (!MARKER.test(line)) { out.push(...spacedNames(line)); continue; }
+    }
+    if (!MARKER.test(line) || lines.length < 5) {
+      const spaced = spacedNames(line);
+      if (spaced.length) { out.push(...spaced); continue; }
     }
     if (!MARKER.test(line)) {
       const c = clean(line);

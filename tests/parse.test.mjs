@@ -20,6 +20,18 @@ const cases = {
   'trailing spaces and CRLF': 'Elara  \r\nKael  \r\nMira  \r\nTheo  \r\nJuniper  ',
   'full names anyway': '1. Elara Voss\n2. Kael Moreno\n3. Mira Chen\n4. Theo Whitlock\n5. Juniper Hale',
   'repeated name counts once': 'Elara\nKael\nElara\nMira\nTheo\nJuniper',
+  'spaces only': 'Elara Kael Mira Theo Juniper',
+  'spaces only, intro on the same line': 'Here are 20 first names for characters in a story: Elara Kael Mira Theo Juniper',
+  'spaces only, intro and outro lines': 'Here are 20 first names:\n\nElara Kael Mira Theo Juniper\n\nLet me know if you want more!',
+  'spaces only, closing sentence on the same line': 'Elara Kael Mira Theo Juniper Let me know if you\u2019d like names for a genre.',
+  'spaces only, closing question after a period': 'Elara Kael Mira Theo Juniper. Want me to suggest surnames too?',
+  'spaces only, commas in the sentences around them': 'Sure, here are 20 names: Elara Kael Mira Theo Juniper If you\u2019d like, I can add surnames, ages, or jobs.',
+  'double spaces': 'Elara  Kael  Mira  Theo  Juniper  ',
+  'tabs': 'Elara\tKael\tMira\tTheo\tJuniper',
+  'non-breaking spaces': 'Elara\u00a0Kael\u00a0Mira\u00a0Theo\u00a0Juniper',
+  'numbers and spaces only': '1 Elara 2 Kael 3 Mira 4 Theo 5 Juniper',
+  'unusual line-break characters': 'Elara\u2028Kael\u2028Mira\u2028Theo\u2028Juniper',
+  'two lines of spaced names': 'Elara Kael Mira Theo\nJuniper',
   'thinking line': 'Thought for 4 seconds\n\nElara\nKael\nMira\nTheo\nJuniper',
 };
 for (const [label, text] of Object.entries(cases)) {
@@ -29,7 +41,12 @@ test('names: accents, apostrophes and hyphens survive', () => {
   assert.deepEqual(parseNames('Zoë\nO’Shea\nJean-Luc\nSøren\nNgozi'), ['Zoë', 'O’Shea', 'Jean-Luc', 'Søren', 'Ngozi']);
   assert.equal(nameKey('Zoë'), nameKey('zoe'));
 });
+test('names: names with spaces survive when the gaps are wide', () => {
+  assert.deepEqual(parseNames('Mary Ann  Theo  Mira  Kael'), ['Mary Ann', 'Theo', 'Mira', 'Kael']);
+});
 test('names: prose gives nothing', () => {
+  assert.deepEqual(parseNames('Sure! I would love to help you. What kind of story is it, and where is it set?'), []);
+  assert.deepEqual(parseNames('You could look at stories set in New York or Los Angeles, which often use these.'), []);
   assert.deepEqual(parseNames('I can help with that, but first, tell me about your story, its setting, and its tone.'), []);
   assert.deepEqual(parseNames(''), []);
 });
