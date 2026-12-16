@@ -1,0 +1,9 @@
+.demo { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--wash); }
+.demo > header { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .7rem 1rem; }
+.demo > header p { margin-right: auto; }
+.split { display: grid; grid-template-columns: minmax(19rem, 23rem) minmax(0, 1fr); gap: 1rem; padding: 0 1rem 1rem; min-height: 0; }
+.phone { background: var(--paper); border: 1.5px solid var(--edge); border-radius: 1.4rem; overflow: auto; align-content: start; width: 100%; }
+.pane { background: var(--paper); border: 1.5px solid var(--edge); border-radius: .4rem; min-height: 0; min-width: 0; }
+.pane.board { height: 100%; }
+.pane.scroll { overflow: auto; }
+@media (max-width: 60rem) { .demo { height: auto; } .split { grid-template-columns: minmax(0, 1fr); } .pane.board { height: 60vw; min-height: 24rem; } }

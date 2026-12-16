@@ -1,0 +1,81 @@
+# Notes for AI assistants working in this folder
+
+In-class web tools for Kenny Easwaran's Soc Sci 19 (AI Literacy). This folder is
+a git repository and the source of <https://www.kennyeaswaran.org/socsci19/>
+(GitHub Pages, branch `main`, root folder, no build step). His main website is a
+separate repository; course pages there link here with root-relative URLs.
+
+**Don't run git commands here.** Kenny commits and pushes with GitHub Desktop. A
+session's git can leave `.git/index.lock` behind and block him.
+
+**This repository is public.** Never put in it: API keys, student rosters or
+anything about students, or the instructor's email address (`firestore.rules`
+has the placeholder `INSTRUCTOR_EMAIL`; the real one is only in the Firebase
+console).
+
+## Layout
+
+```
+index.html            list of tools
+firestore.rules       security rules; pasted by hand into the Firebase console
+shared/               used by every tool
+  base.css  fonts/    colors, type, buttons, tally marks
+  dom.js              h() and s() build elements; text is always text, never HTML
+  firebase-config.js  public project settings
+  firebase.js         the one Firebase connection
+chatbots/             "Same prompt, many chatbots" (briefs: names-histogram.md)
+  index.html  board.html  control.html  demo.html
+  js/defaults.js      starting prompts and chatbots (copied to the database once)
+  js/parse.js         pasted text -> names or a number
+  js/tally.js         all counting, groups, spreadsheet export
+  js/store-*.js       the database, and an in-memory stand-in with the same functions
+  js/session.js       sign-in and live data for the instructor pages
+  js/student.js  board.js  control.js   one mount function per page
+  js/grouper.js       sorting free text with the Claude API
+  js/sim.js           made-up answers for the demo and tests
+  qr.svg              QR code for the student page's address
+tests/
+```
+
+A new tool gets its own folder beside `chatbots/`, reuses `shared/`, and adds its
+own collections to `firestore.rules`.
+
+## How the data works
+
+- `chatbots/config`: one public document with the current round, whether it's
+  open, the prompts, the chatbots, and which results are showing. Student pages
+  listen to it.
+- `chatbotRounds/{round}/answers/{id}`: one document per reply. Students can
+  create (and undo) but never read; only the instructor reads.
+- `chatbotRounds/{round}/groups/{prompt}`: group labels and which answers are in
+  them. A merge is a pointer (`into`), so nothing is rewritten.
+- "Reset" means starting a new round. Old rounds are kept.
+
+**Why students don't see live results on their own screens:** Firebase's free
+plan allows 50,000 reads a day. 108 pages each watching 500 replies would be
+54,000. If students ever need results, write one summary document for them.
+
+**Why no anonymous sign-in for students:** sign-ups are rate-limited per network
+address, and a whole class shares the campus network.
+
+**Safety:** the Claude key is in the instructor's localStorage, so anything that
+let pasted text run as code would expose it. Keep using `h()`, never `innerHTML`,
+and keep the Content-Security-Policy line in `board.html` and `control.html`.
+
+## Testing
+
+`npm test` runs the parser, counting and grouping tests (Node 22, no installs).
+For the database rules and a simulated class of 108:
+
+1. In a scratch folder outside this one: `npm i firebase@13.5.1 firebase-tools`,
+   a copy of `firestore.rules` with `INSTRUCTOR_EMAIL` replaced by
+   `teacher@example.com`, and a `firebase.json` pointing the Firestore emulator
+   at port 8085.
+2. `npx firebase emulators:start --only firestore --project socsci19-class-tools`
+3. Run `tests/emulator/rules-and-load.mjs` from a copy of this folder that can
+   see that `node_modules`.
+
+After changing `firestore.rules`, remind Kenny to publish it in the Firebase
+console; pushing to GitHub doesn't update it.
+
+Look at every changed page at 390, 1280x720 and 1920x1080 before handing it over.

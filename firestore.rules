@@ -1,0 +1,56 @@
+rules_version = '2';
+
+// Paste this whole file into Firebase > Firestore > Rules and publish it.
+// Replace INSTRUCTOR_EMAIL there (not in this public file) with the Google
+// address you sign in with. Students never sign in.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isInstructor() {
+      return request.auth != null
+        && request.auth.token.email == 'INSTRUCTOR_EMAIL'
+        && request.auth.token.email_verified == true;
+    }
+
+    // ---- /chatbots/ : "Same prompt, many chatbots" ----
+
+    function roundIsOpen(rid) {
+      let c = get(/databases/$(database)/documents/chatbots/config).data;
+      return c.open == true && c.roundId == rid;
+    }
+
+    function isValidAnswer(a) {
+      return a.keys().hasOnly(['bot', 'prompt', 'value', 'table', 'device', 'at'])
+        && a.keys().hasAll(['bot', 'prompt', 'value', 'table', 'device', 'at'])
+        && a.bot is string && a.bot.size() > 0 && a.bot.size() <= 40
+        && a.prompt is string && a.prompt.size() > 0 && a.prompt.size() <= 40
+        && a.value is string && a.value.size() > 0 && a.value.size() <= 6000
+        && (a.table == null || (a.table is int && a.table >= 1 && a.table <= 40))
+        && a.device is string && a.device.size() <= 24
+        && a.at == request.time;
+    }
+
+    // What's open, the prompts and the chatbots. Anyone can read it.
+    match /chatbots/config {
+      allow get: if true;
+      allow write: if isInstructor();
+    }
+
+    match /chatbotRounds/{rid} {
+      allow read, write: if isInstructor();
+
+      match /answers/{aid} {
+        allow create: if roundIsOpen(rid) && isValidAnswer(request.resource.data);
+        // Undo: students can't read or list answers, so the only id a student
+        // can know is the random one for an answer they just sent.
+        allow delete: if isInstructor() || roundIsOpen(rid);
+        allow read, update: if isInstructor();
+      }
+
+      match /groups/{pid} {
+        allow read, write: if isInstructor();
+      }
+    }
+  }
+}

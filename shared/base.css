@@ -1,0 +1,63 @@
+/* Shared look for the Soc Sci 19 class tools. Atkinson Hyperlegible Next was
+   drawn by the Braille Institute to be read at a distance and at low vision,
+   which is what a projector in a 108-seat room asks for. */
+@font-face {
+  font-family: "Atkinson Next"; font-weight: 200 800; font-display: swap;
+  src: url("fonts/atkinson-next-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Atkinson Next"; font-weight: 200 800; font-display: swap;
+  src: url("fonts/atkinson-next-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+:root {
+  color-scheme: light;
+  --paper: #ffffff; --wash: #edf3fa; --rule: #ccd7e6; --edge: #7f90ab;
+  --ink: #0f2a52; --ink-2: #4c5f7f;
+  --blue: #1f6fb8; --blue-deep: #14528c; --blue-wash: #d9e8f7;
+  --gold: #d98a00; --marker: #ffe08a;
+  --bad: #a8231c; --bad-wash: #fbe6e4; --ok: #0b6b3a;
+  --font: "Atkinson Next", "Atkinson Hyperlegible", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.always-light) {
+    color-scheme: dark;
+    --paper: #10203a; --wash: #192d4c; --rule: #33496b; --edge: #7f97ba;
+    --ink: #edf3fb; --ink-2: #b1c1d8;
+    --blue: #7fb6ea; --blue-deep: #a9cff3; --blue-wash: #24426a;
+    --gold: #e6a324; --marker: #6b5310;
+    --bad: #ff9d94; --bad-wash: #4a2230; --ok: #7fd6a3;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.5 var(--font); }
+h1, h2, h3, p, ol, ul, dl, dd, figure { margin: 0; }
+h1, h2, h3 { line-height: 1.15; font-weight: 700; text-wrap: balance; }
+a { color: var(--blue-deep); text-underline-offset: .15em; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .4em; min-height: 2.75rem; padding: .4rem 1rem; border: 1.5px solid var(--edge); border-radius: .5rem; background: var(--paper); font-weight: 600; cursor: pointer; text-decoration: none; color: var(--ink); }
+.btn:hover { border-color: var(--blue); background: var(--wash); }
+.btn.main { background: var(--blue-deep); border-color: var(--blue-deep); color: var(--paper); }
+.btn.main:hover { background: var(--ink); border-color: var(--ink); }
+.btn.small { min-height: 2.25rem; padding: .2rem .7rem; font-size: .95rem; }
+.btn.danger { color: var(--bad); border-color: var(--bad); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.linkish { background: none; border: 0; padding: .25rem 0; color: var(--blue-deep); text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
+.field { width: 100%; padding: .6rem .7rem; border: 1.5px solid var(--edge); border-radius: .5rem; background: var(--paper); }
+.muted { color: var(--ink-2); }
+.notice { padding: .7rem .9rem; border-radius: .5rem; background: var(--wash); }
+.notice.bad { background: var(--bad-wash); color: var(--bad); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Tally marks: one stroke for each reply received */
+.tally { display: inline-flex; flex-wrap: wrap; gap: .1em .38em; vertical-align: middle; }
+.tally svg { height: 1em; width: auto; overflow: visible; }
+.tally path { fill: none; stroke: var(--blue); stroke-width: 2.6; stroke-linecap: round; }
+.tally path.fresh { stroke-dasharray: 30; animation: stroke .45s ease-out; }
+@keyframes stroke { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
