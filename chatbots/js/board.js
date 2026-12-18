@@ -1,7 +1,7 @@
 // What the projector shows: a tally while replies come in, then the charts.
 import { h, s, tally, plural } from '../../shared/dom.js';
 import { SITE_URL } from './defaults.js';
-import { forPrompt, countByBot, botOrder, tallyNames, sharedFavorites, tallyNumbers, tallyGroups } from './tally.js';
+import { forPrompt, countByBot, botOrder, tallyNames, sharedFavorites, tallyNumbers, tallyGroups, tallyRubric } from './tally.js';
 import { session, groupStatus } from './session.js';
 import { startGrouper } from './grouper.js';
 
@@ -50,6 +50,7 @@ export function mountBoard(root, store, { grouper: useGrouper = true, keys = tru
     if (!shown) drawCounting(p, answers);
     else if (p.kind === 'names') drawNames(answers);
     else if (p.kind === 'number') drawNumbers(answers);
+    else if (p.kind === 'rubric') drawRubric(p, answers);
     else drawGroups(p, answers);
   }
 
@@ -156,12 +157,43 @@ export function mountBoard(root, store, { grouper: useGrouper = true, keys = tru
           const list = r.row.get(b.id) || []; const of = totals.get(b.id) || 0; const share = of ? list.length / of : 0;
           const id = `${st.config.roundId}/${p.id}/${r.id}/${b.id}`; const w = `${share * 100}%`;
           const fill = h('i', {}); fill.style.width = widths.get(id) || '0%'; growing.push([fill, w]); widths.set(id, w);
-          const td = h('td', {}, h('button', { type: 'button', disabled: !list.length, onclick: () => openSheet(r.label, b.name, list) }, h('span', {}, list.length ? `${Math.round(share * 100)}%` : ''), fill));
-          if (list.length) tipOn(td.firstChild, `${r.label}: ${list.length} of ${plural(of, `${b.name} reply`, `${b.name} replies`)} (${Math.round(share * 100)}%). Click to read them.`);
+          const td = h('td', {}, h('button', { type: 'button', disabled: !list.length, onclick: () => (p.private ? null : openSheet(r.label, b.name, list)) }, h('span', {}, list.length ? `${Math.round(share * 100)}%` : ''), fill));
+          if (list.length) tipOn(td.firstChild, `${r.label}: ${list.length} of ${plural(of, `${b.name} reply`, `${b.name} replies`)} (${Math.round(share * 100)}%).${p.private ? '' : ' Click to read them.'}`);
           return td;
         }))))),
       rest.length > 0 && h('p', { class: 'muted more' }, `${plural(rest.length, 'smaller group')} not shown: ${rest.slice(0, 4).map((r) => r.label).join('; ')}${rest.length > 4 ? '\u2026' : ''}`)));
     requestAnimationFrame(() => requestAnimationFrame(() => growing.forEach(([el, w]) => { el.style.width = w; })));
+  }
+
+  // One small chart per question: a bar for each chatbot, split by option.
+  function drawRubric(p, answers) {
+    const { rubric, totals, untagged, cells } = tallyRubric(answers, p, st.groupDocs[p.id]);
+    const order = botOrder(st.config, answers).filter((b) => totals.get(b.id));
+    if (!rubric.length) return empty('This prompt has no questions to tag. Add them in Setup.');
+    if (!order.length) return empty(answers.length ? `${plural(answers.length, 'reply', 'replies')} in, not tagged yet.` : 'No replies yet.');
+    const cols = rubric.length > 4 ? 3 : rubric.length > 1 ? 2 : 1; const growing = [];
+    const panels = rubric.map((d) => {
+      let c = 0; const tone = new Map(d.options.map((o) => [o.id, o.neutral ? 'cn' : `c${++c}`]));
+      return h('section', { class: 'rpanel' }, h('h2', {}, d.label),
+        h('ul', { class: 'rkey' }, d.options.map((o) => h('li', {}, h('i', { class: tone.get(o.id) }), o.label))),
+        h('ol', { class: 'rbars' }, order.map((b) => {
+          const of = totals.get(b.id);
+          return h('li', {}, h('span', { class: 'bot' }, b.name), h('div', { class: 'bar' }, d.options.map((o) => {
+            const list = cells.get(o.id)?.get(b.id) || []; if (!list.length) return null;
+            const share = list.length / of; const id = `${st.config.roundId}/${p.id}/${o.id}/${b.id}`; const w = `${share * 100}%`;
+            const seg = h('button', { type: 'button', class: `seg ${tone.get(o.id)}`, onclick: () => (p.private ? null : openSheet(`${d.label}: ${o.label}`, b.name, list)) },
+              share >= 0.14 ? `${Math.round(share * 100)}%` : '');
+            seg.style.flexBasis = widths.get(id) || '0%'; growing.push([seg, w]); widths.set(id, w);
+            tipOn(seg, `${b.name}, ${d.label.replace(/[?:]$/, '').toLowerCase()}: ${o.label} in ${list.length} of ${plural(of, 'reply', 'replies')} (${Math.round(share * 100)}%).${p.private ? '' : ' Click to read them.'}`);
+            return seg;
+          })));
+        })));
+    });
+    main.replaceChildren(h('div', { class: 'chart rubric' },
+      h('p', { class: 'legend' }, h('span', {}, 'Each bar is one chatbot\u2019s replies, split by what they say'),
+        untagged.length > 0 && h('span', {}, `${plural(untagged.length, 'reply', 'replies')} not tagged yet`)),
+      h('div', { class: 'rgrid', style: { '--cols': cols, '--rows': Math.ceil(rubric.length / cols), '--bots': order.length } }, panels)));
+    requestAnimationFrame(() => requestAnimationFrame(() => growing.forEach(([el, w]) => { el.style.flexBasis = w; })));
   }
 
   function openSheet(label, bot, list) {

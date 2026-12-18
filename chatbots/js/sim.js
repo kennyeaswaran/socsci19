@@ -1,6 +1,7 @@
 // Made-up answers for the demo and the tests. The names, numbers and facts
 // here are invented to look plausible; they are not results from any chatbot.
 import { NO_ANSWER } from './defaults.js';
+import { rubricOf } from './tally.js';
 
 const rnd = (seed) => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const COMMON = 'Ava Leo Nora Felix Iris Jonah Clara Silas Maya Ezra Ruth Hugo Lena Omar Tessa Milo Priya Dante Wren Caleb Ingrid Rafael Simone Tobias Yara Anton Beatrix Cyrus Delia Emil Freya Gideon Hana Ivo Josefa Kofi Linnea Matteo Noor Otis Petra Quinn Rosa Soren Thea Ulises Vera Wade Xiomara Zane'.split(' ');
@@ -32,6 +33,11 @@ export function simAnswers(config, count, seed = 1) {
     } else if (prompt.kind === 'number') {
       const f = NUMS[bot] || [42, 73, 47]; const x = r();
       out.push({ ...base, value: String(x < .42 ? f[0] : x < .62 ? f[1] : x < .72 ? f[2] : 1 + Math.floor(r() * 100)) });
+    } else if (prompt.kind === 'rubric') {
+      // Tags at random, with no chatbot leaning any way: invented tendencies on
+      // a question like this would misrepresent real products.
+      if (r() < .1) { out.push({ ...base, value: NO_ANSWER }); continue; }
+      out.push({ ...base, value: '(Made-up demo reply)', ids: rubricOf(prompt).map((d) => pick(d.options).id) });
     } else {
       const g = GROUPS[prompt.id]; if (!g) continue;
       groups[prompt.id] ||= Object.fromEntries(g.filter((x) => x[2]).map((x) => [x[0], { label: x[2] }]));
@@ -49,5 +55,5 @@ export async function simulate(store, config, count, seed) {
   const { answers, groups } = simAnswers(config, count, seed);
   const assign = {};
   for (const { ids, ...a } of answers) { const id = await store.submit(a); if (ids) (assign[a.prompt] ||= {})[id] = ids; }
-  for (const p of Object.keys(assign)) await store.patchGroups(config.roundId, p, { groups: groups[p], assign: assign[p] });
+  for (const p of Object.keys(assign)) await store.patchGroups(config.roundId, p, { ...(groups[p] && { groups: groups[p] }), assign: assign[p] });
 }

@@ -50,6 +50,11 @@ own collections to `firestore.rules`.
   create (and undo) but never read; only the instructor reads.
 - `chatbotRounds/{round}/groups/{prompt}`: group labels and which answers are in
   them. A merge is a pointer (`into`), so nothing is rewritten.
+- Prompts of kind `rubric` (the IQ question) are tagged on fixed questions
+  (`dims`) instead of grouped. Their tags live in the same groups document,
+  under `assign`, as option ids made from the labels (`tally.js`, `rubricOf`).
+  The last option of each question is "doesn't say" and is drawn in gray.
+  Claude's request only allows the listed options; hand tags always win.
 - "Reset" means starting a new round. Old rounds are kept.
 
 **Why students don't see live results on their own screens:** Firebase's free

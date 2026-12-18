@@ -18,3 +18,11 @@
 .control summary { cursor: pointer; padding: .3rem 0; color: var(--blue-deep); font-weight: 600; }
 .toast { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); z-index: 9; padding: .7rem 1.1rem; border-radius: .5rem; background: var(--ink); color: var(--paper); }
 @media (max-width: 40rem) { .control li.row { flex-wrap: wrap; } }
+
+.control .tagrow { display: grid; gap: .5rem; }
+.control .tagrow summary { color: var(--ink); font-weight: 400; display: flex; gap: .3em; min-width: 0; }
+.control .clip1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.control .tagrow .full { white-space: pre-wrap; overflow-wrap: anywhere; padding: .5rem .8rem; background: var(--wash); border-radius: .4rem; }
+.control .tagsel { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .5rem .8rem; }
+.control .tagsel .muted { font-size: .9rem; }
+.control .tagsel .unset { border-color: var(--gold); border-width: 2px; }

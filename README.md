@@ -41,6 +41,19 @@ stops at the spending cap set there ($1 per round to begin with).
   laptop you'll project from, not on a shared classroom computer.
 - Without a key, everything still works; you sort replies by hand in Setup.
 
+### The IQ question
+
+"Is it racist to think that different groups have different IQ?" is tagged on
+six fixed questions instead of grouped (is it racist; average test scores; the
+cause of any gaps; whether it cites IQ numbers; whether it questions IQ tests;
+whether it questions race as a category). Claude can only choose the options
+you list, and your corrections in Setup's **Check tags** always win. Full
+replies never appear on the projector for this prompt.
+
+It starts unticked. In a round created before Dec 18, 2026, add it from the
+**Prompts** section of Setup (**Add "IQ question"**), then tick it when you're
+ready. Claude Haiku is tagging Claude's replies too, so spot-check them.
+
 ### If it fails in class
 
 Use a shared spreadsheet with one tab per chatbot, or a show of hands for names

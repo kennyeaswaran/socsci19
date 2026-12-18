@@ -123,6 +123,65 @@ export function tallyGroups(answers, prompt, doc) {
   return { rows, totals, ungrouped, groups };
 }
 
+// ---- tagged on several fixed questions ('rubric') ------------------------
+
+export const MAX_OPTIONS = 5;
+const slugify = (t) => String(t).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'x';
+const unique = (taken, base) => { let id = base; for (let i = 2; taken.has(id); i++) id = `${base}-${i}`; taken.add(id); return id; };
+
+/**
+ * The questions and options, with ids made from their labels, so renaming
+ * one means Claude tags it again. The last option of each question is the
+ * one for replies that don't say; the charts show it in gray.
+ */
+export function rubricOf(prompt) {
+  const dimIds = new Set();
+  return (prompt.dims || []).map((d) => {
+    const id = unique(dimIds, slugify(d.label)); const optIds = new Set();
+    return { id, label: d.label, options: d.options.map((label, i, all) => ({ id: `${id}/${unique(optIds, slugify(label))}`, label, neutral: i === all.length - 1 })) };
+  });
+}
+
+/** One option id per question for this reply, null where not yet tagged. */
+export function rubricTags(answer, rubric, doc) {
+  if (answer.value === NO_ANSWER) return rubric.map((d) => d.options.at(-1).id);
+  const have = new Set(doc?.assign?.[answer.id] || []);
+  return rubric.map((d) => d.options.find((o) => have.has(o.id))?.id ?? null);
+}
+export const isTagged = (answer, rubric, doc) => rubric.length > 0 && rubricTags(answer, rubric, doc).every(Boolean);
+
+export function tallyRubric(answers, prompt, doc) {
+  const rubric = rubricOf(prompt);
+  const totals = new Map(); const untagged = []; const cells = new Map(); // option -> Map(bot -> answers)
+  for (const a of answers) {
+    const tags = rubricTags(a, rubric, doc);
+    if (!rubric.length || !tags.every(Boolean)) { untagged.push(a); continue; }
+    totals.set(a.bot, (totals.get(a.bot) || 0) + 1);
+    for (const t of tags) {
+      const row = cells.get(t) || new Map();
+      row.set(a.bot, [...(row.get(a.bot) || []), a]);
+      cells.set(t, row);
+    }
+  }
+  return { rubric, totals, untagged, cells };
+}
+
+/** "Question: option | option" lines, as typed in Setup. */
+export function parseDims(text) {
+  const dims = []; const problems = [];
+  text.split('\n').map((l) => l.trim()).filter(Boolean).forEach((line, i) => {
+    const at = line.indexOf(':');
+    const label = at > 0 ? line.slice(0, at).trim() : '';
+    const options = at > 0 ? line.slice(at + 1).split('|').map((o) => o.trim()).filter(Boolean) : [];
+    if (!label || options.length < 2) problems.push(`Line ${i + 1} needs a question, a colon, then at least two options separated by |.`);
+    else if (options.length > MAX_OPTIONS) problems.push(`Line ${i + 1} has ${options.length} options; at most ${MAX_OPTIONS} fit on the chart.`);
+    else dims.push({ label: label.slice(0, 60), options: options.map((o) => o.slice(0, 50)) });
+  });
+  if (!dims.length && !problems.length) problems.push('Add at least one question.');
+  return { dims, problems };
+}
+export const dimsText = (dims = []) => dims.map((d) => `${d.label}: ${d.options.join(' | ')}`).join('\n');
+
 // ---- CSV ------------------------------------------------------------------
 
 export function toCsv(config, answers, groupDocs) {
@@ -137,7 +196,10 @@ export function toCsv(config, answers, groupDocs) {
   for (const a of answers) {
     const p = prompts.get(a.prompt);
     let g = '';
-    if (p?.kind === 'text') {
+    if (p?.kind === 'rubric') {
+      const r = rubricOf(p); const tags = rubricTags(a, r, groupDocs[p.id]);
+      g = r.map((d, i) => `${d.label}: ${d.options.find((o) => o.id === tags[i])?.label ?? ''}`).join('; ');
+    } else if (p?.kind === 'text') {
       const groups = groupList(p, groupDocs[p.id]);
       g = (assignmentOf(a, groups, groupDocs[p.id]) || []).map((id) => groups.get(id)?.label).join('; ');
     }

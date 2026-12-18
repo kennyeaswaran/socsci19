@@ -106,7 +106,7 @@ export function mountStudent(root, store, { remember = true } = {}) {
     const ready = !!bot && !!value();
     send.disabled = sending || !ready;
     refused.disabled = sending || !bot;
-    refused.hidden = p?.kind !== 'text';
+    refused.hidden = p?.kind !== 'text' && p?.kind !== 'rubric';
     const name = bot === 'other' ? 'another chatbot' : botOf()?.name;
     send.textContent = sending ? 'Sending…' : !bot ? 'Choose a chatbot first' : `Send ${name}’s reply`;
   }
