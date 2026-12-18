@@ -35,8 +35,17 @@ chatbots/             "Same prompt, many chatbots" (briefs: names-histogram.md)
   js/grouper.js       sorting free text with the Claude API
   js/sim.js           made-up answers for the demo and tests
   qr.svg              QR code for the student page's address
+assign-fictions/      assigning each student a work from the fiction form
+  js/files.js         CSV and zip reading, CSV writing (in the browser only)
+  js/prefs.js         answers -> scores 3/2/1/0; works sharing a place
+  js/assign.js        the assignment, exactly, as a minimum-cost flow
+  js/sample.js        made-up responses in the form's layout
 tests/
 ```
+
+**`assign-fictions/` handles student names and emails,** so it never talks to
+the database or any server: its Content-Security-Policy has `connect-src
+'none'`. Keep it that way, and never commit a real responses file.
 
 A new tool gets its own folder beside `chatbots/`, reuses `shared/`, and adds its
 own collections to `firestore.rules`.
