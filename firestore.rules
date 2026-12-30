@@ -52,5 +52,65 @@ service cloud.firestore {
         allow read, write: if isInstructor();
       }
     }
+
+    // ---- /fieldGuide/ : which phase the 2A field guide is in ----
+
+    match /fieldGuide/config {
+      allow get: if true;
+      allow write: if isInstructor();
+    }
+
+    // ---- /failures/ : failure items from the week 1 assignment ----
+
+    function failuresConfig() {
+      return get(/databases/$(database)/documents/failures/config).data;
+    }
+    function takingItems(tid) {
+      let c = failuresConfig();
+      return c.open == true && c.termId == tid;
+    }
+    function showingPool(tid) {
+      let c = failuresConfig();
+      return c.browse == true && c.termId == tid;
+    }
+    // Empty, or a ChatGPT share link in the form cleanLink() in items.js makes.
+    function isShareLink(v) {
+      return v is string && v.size() <= 200
+        && (v == '' || v.matches('https://(chatgpt[.]com|chat[.]openai[.]com)/share/[A-Za-z0-9_/-]{6,150}'));
+    }
+    function isValidItem(a) {
+      return a.keys().hasOnly(['what', 'excerpt', 'hobby', 'link', 'at'])
+        && a.keys().hasAll(['what', 'excerpt', 'hobby', 'link', 'at'])
+        && a.what is string && a.what.size() > 0 && a.what.size() <= 600
+        && a.excerpt is string && a.excerpt.size() <= 3000
+        && a.hobby is string && a.hobby.size() <= 60
+        && isShareLink(a.link)
+        && a.at == request.time;
+    }
+
+    // Which term is current, whether the form is open, whether the class view is on.
+    match /failures/config {
+      allow get: if true;
+      allow write: if isInstructor();
+    }
+
+    match /failureTerms/{tid} {
+      allow read, write: if isInstructor();
+
+      match /items/{iid} {
+        allow create: if takingItems(tid) && isValidItem(request.resource.data);
+        // Students can't read or list items, so the only id a student can know
+        // is the random one for an item they sent.
+        allow delete: if isInstructor() || takingItems(tid);
+        allow read, update: if isInstructor();
+      }
+
+      // The kept items, numbered, as the class view shows them. Only the
+      // instructor's page writes them.
+      match /pool/{pid} {
+        allow read: if isInstructor() || showingPool(tid);
+        allow write: if isInstructor();
+      }
+    }
   }
 }

@@ -54,6 +54,69 @@ It starts unticked. In a round created before Dec 18, 2026, add it from the
 **Prompts** section of Setup (**Add "IQ question"**), then tick it when you're
 ready. Claude Haiku is tagging Claude's replies too, so spot-check them.
 
+### If the page doesn't work in class
+
+Use a shared spreadsheet with one tab per chatbot, or a show of hands for names
+("who got an Elara?").
+
+### What's stored
+
+The chatbot, the prompt, the pasted reply, a table number if given, the time, and
+a random code per browser so one device's replies can be removed together. No
+names, emails or accounts for students.
+
+## Failure items
+
+From the week 1 assignment: students send one sentence about where ChatGPT got
+their topic wrong, and optionally the topic, part of the reply and a share link.
+In 4A, tables browse the kept items to start their benchmarks.
+
+| Page | Who it's for |
+| --- | --- |
+| [`failures/`](https://www.kennyeaswaran.org/socsci19/failures/) | Students, from home. No sign-in, no names. |
+| [`failures/browse.html`](https://www.kennyeaswaran.org/socsci19/failures/browse.html) | The class view for 4A: search, filter by topic, copy, print, and one item at a time for the projector. |
+| [`failures/control.html`](https://www.kennyeaswaran.org/socsci19/failures/control.html) | Setup: open and close the form, read and hide items, tidy topics, show the class view, download. Instructor sign-in. |
+| [`failures/demo.html`](https://www.kennyeaswaran.org/socsci19/failures/demo.html) | All three with made-up items, for trying things out. |
+
+1. **Before the week 1 assignment opens,** open Setup, start the term and press
+   **Start taking items**. Link the student page from the assignment.
+2. **Before 4A,** read the items in Setup. **Hide** anything that shouldn't be
+   shown; rename topics so the same hobby is filed one way.
+3. **In 4A,** press **Stop taking items**, then **Show to the class**. The kept
+   items get numbers in the order they came in, and the numbers don't change
+   afterwards. Hiding an item while the class view is on takes it off within a
+   few seconds; keeping one gives it the next number.
+4. **Download as spreadsheet** any time; earlier terms are under Past terms.
+
+Nothing anyone sends can be read by students until you show the class view, and
+then only the kept items, with no times. Share links must be `chatgpt.com/share/`
+links; the page explains to a student who pastes their own private chat address.
+
+## Write a field guide
+
+For 2A. Each table writes 8 to 12 if-then rules from 12 labeled examples, then
+two people carry the rulebook to another table, where it's run on 25 numbered
+test items. Two tasks so far: **Spam or not?** (made-up emails) and **Marsh
+birds** (four herons and egrets from UCI's San Joaquin Marsh, photos from
+iNaturalist with credits on the page).
+
+| Page | Who it's for |
+| --- | --- |
+| [`field-guide/`](https://www.kennyeaswaran.org/socsci19/field-guide/) | Tables. No sign-in. `#spam` or `#birds` at the end opens that task. |
+| [`field-guide/control.html`](https://www.kennyeaswaran.org/socsci19/field-guide/control.html) | You: the phase, and the chatbot step. Instructor sign-in. |
+
+1. **Writing:** tables see only the examples. (This is where it starts.)
+2. **Testing:** press **Testing** in setup; the numbered items appear on every
+   laptop. Hosts mark what the visiting rulebook says for each one.
+3. **Answer key:** each laptop shows the key, notes on the hard items, and its
+   rulebook's score, for the debrief.
+4. **The chatbot:** in setup, copy the prompt (and, for birds, download the two
+   pictures), give them to a chatbot on the projector, and paste its answer
+   back to score it.
+
+If the database can't be reached in class, add `?phase=test` or `?phase=key` to
+the tables' address.
+
 ## Assign fictions
 
 [`assign-fictions/`](https://www.kennyeaswaran.org/socsci19/assign-fictions/)
@@ -90,13 +153,3 @@ they really want or would like if at all possible; anyone who marked a work
 are counted together only when working out what an even split is). The page
 finds the best assignment by these rules exactly, not by trial and error.
 
-
-
-Use a shared spreadsheet with one tab per chatbot, or a show of hands for names
-("who got an Elara?").
-
-### What's stored
-
-The chatbot, the prompt, the pasted reply, a table number if given, the time, and
-a random code per browser so one device's replies can be removed together. No
-names, emails or accounts for students.

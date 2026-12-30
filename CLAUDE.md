@@ -35,6 +35,18 @@ chatbots/             "Same prompt, many chatbots" (briefs: names-histogram.md)
   js/grouper.js       sorting free text with the Claude API
   js/sim.js           made-up answers for the demo and tests
   qr.svg              QR code for the student page's address
+failures/             failure items from the week 1 assignment (brief: failure-items.md)
+  index.html  browse.html  control.html  demo.html   form, class view, setup, demo
+  js/items.js         checking an item, share links, topics, numbers, splitting, spreadsheet
+  js/store-*.js       the database, and an in-memory stand-in with the same functions
+  js/student.js  browse.js  control.js   one mount function per page
+  js/sample.js        made-up items for the demo and tests
+field-guide/          2A "Write a field guide" (brief: field-guide.md)
+  index.html  control.html   tables' page, and the phase and chatbot page
+  js/tasks.js         the tasks: examples, test items with the key, the words on the page
+  js/birds-data.js    generated: the marsh photos, labels and credits (iNaturalist)
+  js/score.js         scoring a rulebook or a pasted chatbot answer; the chatbot prompt
+  img/birds/          photos (960px), small copies, and the two pictures for a chatbot
 assign-fictions/      assigning each student a work from the fiction form
   js/files.js         CSV and zip reading, CSV writing (in the browser only)
   js/prefs.js         answers -> scores 3/2/1/0; works sharing a place
@@ -65,6 +77,24 @@ own collections to `firestore.rules`.
   The last option of each question is "doesn't say" and is drawn in gray.
   Claude's request only allows the listed options; hand tags always win.
 - "Reset" means starting a new round. Old rounds are kept.
+- `fieldGuide/config`: `phase` is `write`, `test` or `key`; tables' pages
+  show the test items and then the key when it changes. The items and key are
+  in the page's code, so this only keeps honest people from seeing them early.
+  `?phase=test` (or `key`) on the tables' page skips the database, in case it
+  can't be reached in class.
+- `failures/config`: the current term, whether the form is open (`open`), and
+  whether the class view is on (`browse`). Anyone can read it.
+- `failureTerms/{term}/items/{id}`: one document per item, anonymous. Students
+  can create (and remove their own) only while the form is open, never read.
+  The share link must be a `chatgpt.com/share/` link (checked in the page and in
+  the rules). The instructor adds `hidden`, `topic` (overrides the student's
+  `hobby`) and `n`.
+- `failureTerms/{term}/pool/p0…`: what the class view shows, written only by
+  the setup page: kept items with their numbers, nothing else. Readable only
+  while `browse` is on. Numbers are given once, in the order items came in, and
+  never change, so "item 37" means the same thing all through 4A. The class
+  view reads one or two documents, not one per item, to stay far under the free
+  plan's daily reads.
 
 **Why students don't see live results on their own screens:** Firebase's free
 plan allows 50,000 reads a day. 108 pages each watching 500 replies would be
@@ -87,8 +117,8 @@ For the database rules and a simulated class of 108:
    `teacher@example.com`, and a `firebase.json` pointing the Firestore emulator
    at port 8085.
 2. `npx firebase emulators:start --only firestore --project socsci19-class-tools`
-3. Run `tests/emulator/rules-and-load.mjs` from a copy of this folder that can
-   see that `node_modules`.
+3. Run `tests/emulator/rules-and-load.mjs` and `tests/emulator/failures-rules.mjs`
+   from a copy of this folder that can see that `node_modules`.
 
 After changing `firestore.rules`, remind Kenny to publish it in the Firebase
 console; pushing to GitHub doesn't update it.
