@@ -76,5 +76,16 @@ export async function firestoreStore({ instructor = false, emulator = null } = {
       const s = await getDocs(query(itemsRef(tid), orderBy('at')));
       return s.docs.map(toItem);
     },
+    async renameTerm(tid, name) {
+      await setDoc(termRef(tid), { name }, { merge: true });
+      if (config?.termId === tid) await setDoc(configRef, { termName: name }, { mergeFields: ['termName'] });
+    },
+    /** Deletes a term that isn't the current one: its items, its class view, and the term itself. */
+    async deleteTerm(tid) {
+      if (config?.termId === tid) throw new Error('The current term can’t be deleted.');
+      const [items, pool] = await Promise.all([getDocs(itemsRef(tid)), getDocs(poolRef(tid))]);
+      await batched([...items.docs, ...pool.docs].map((d) => (b) => b.delete(d.ref)));
+      await deleteDoc(termRef(tid));
+    },
   };
 }

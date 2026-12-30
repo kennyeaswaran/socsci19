@@ -138,3 +138,6 @@ blockquote.clamped { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-or
   .catalog blockquote { font-size: 9.5pt; }
   .print-only { display: inline; font-size: 8.5pt; overflow-wrap: anywhere; }
 }
+.terms .row { flex-wrap: wrap; }
+.terms .row .field { flex: 1 1 14rem; width: auto; }
+.terms .confirm { display: grid; gap: .5rem; padding: .7rem .8rem; border-left: 4px solid var(--bad); background: var(--bad-wash); border-radius: .3rem; }

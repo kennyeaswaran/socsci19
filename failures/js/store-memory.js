@@ -43,5 +43,7 @@ export function memoryStore({ signedIn = true, items = sampleItems(), open = tru
     async startTerm(id, name) { term(id).name = name; config = { termId: id, termName: name, open: false, browse: false, parts: 0 }; tell('config'); tell('items'); tell('pool'); },
     async listTerms() { return [...terms].map(([id, t]) => ({ id, name: t.name })); },
     async readTerm(id) { return term(id).items.map((x) => ({ ...x })); },
+    async renameTerm(id, name) { term(id).name = name; if (config.termId === id) { config = { ...config, termName: name }; tell('config'); } },
+    async deleteTerm(id) { if (config.termId === id) throw new Error('The current term can’t be deleted.'); terms.delete(id); },
   };
 }

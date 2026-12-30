@@ -86,7 +86,9 @@ In 4A, tables browse the kept items to start their benchmarks.
    items get numbers in the order they came in, and the numbers don't change
    afterwards. Hiding an item while the class view is on takes it off within a
    few seconds; keeping one gives it the next number.
-4. **Download as spreadsheet** any time; earlier terms are under Past terms.
+4. **Download as spreadsheet** any time. Earlier terms are under **Past terms**,
+   where you can also rename any term or delete one that isn't current (it asks
+   first, and deleting can't be undone).
 
 Nothing anyone sends can be read by students until you show the class view, and
 then only the kept items, with no times. Share links must be `chatgpt.com/share/`

@@ -78,9 +78,35 @@ export function mountControl(root, store) {
     fill(pastBox, h('p', { class: 'muted' }, 'Loading…'));
     try {
       const l = await store.listTerms();
-      fill(pastBox, h('ul', { class: 'plain' }, l.map((t) => h('li', { class: 'row' }, h('span', { class: 'grow' }, t.name, t.id === st.config.termId && ' (current)'),
-        h('button', { class: 'btn small', onclick: () => doing(store.readTerm(t.id).then((items) => save(`${slug(t.name)}-failure-items.csv`, toCsv(items)))) }, 'Download')))));
+      fill(pastBox, h('ul', { class: 'plain terms' }, l.map(termRow)));
     } catch (e) { fill(pastBox, h('p', { class: 'bad-text' }, e.message)); }
+  }
+  // One term: its name, Download, Rename and, for a term that isn't the current one, Delete.
+  function termRow(t) {
+    const li = h('li');
+    const current = t.id === st.config.termId;
+    const show = () => fill(li, h('div', { class: 'row' },
+      h('span', { class: 'grow' }, h('strong', {}, t.name), current && h('span', { class: 'muted' }, ' (current)')),
+      h('button', { class: 'btn small', onclick: () => doing(store.readTerm(t.id).then((items) => save(`${slug(t.name)}-failure-items.csv`, toCsv(items)))) }, 'Download'),
+      h('button', { class: 'btn small', onclick: renaming }, 'Rename'),
+      !current && h('button', { class: 'btn small danger', onclick: confirming }, 'Delete…')));
+    function renaming() {
+      const name = h('input', { class: 'field', value: t.name, 'aria-label': `New name for ${t.name}`, onkeydown: (e) => { if (e.key === 'Enter') go(); if (e.key === 'Escape') show(); } });
+      const go = async () => { const v = name.value.replace(/\s+/g, ' ').trim(); if (!v) return; await doing(store.renameTerm(t.id, v)); t.name = v; show(); };
+      fill(li, h('div', { class: 'row' }, name, h('button', { class: 'btn small main', onclick: go }, 'Save name'), h('button', { class: 'btn small', onclick: show }, 'Cancel')));
+      name.focus(); name.select();
+    }
+    async function confirming() {
+      fill(li, h('p', { class: 'muted' }, 'Counting its items…'));
+      let n = 0; try { n = (await store.readTerm(t.id)).length; } catch (e) { return fill(li, h('p', { class: 'bad-text' }, e.message)); }
+      fill(li, h('div', { class: 'confirm' },
+        h('p', {}, h('strong', {}, `Delete “${t.name}” and its ${plural(n, 'item')} for good?`), ' This can’t be undone. Download it first if you might want it.'),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn small danger', onclick: async () => { fill(li, h('p', { class: 'muted' }, 'Deleting…')); await doing(store.deleteTerm(t.id)); loadPast(); } }, 'Delete for good'),
+          h('button', { class: 'btn small', onclick: show }, 'Cancel'))));
+    }
+    show();
+    return li;
   }
   function save(name, csv) { const a = h('a', { href: URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv' })), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
   async function doing(p, label = '') {
