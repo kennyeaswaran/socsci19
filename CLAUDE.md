@@ -35,6 +35,14 @@ chatbots/             "Same prompt, many chatbots" (briefs: names-histogram.md)
   js/grouper.js       sorting free text with the Claude API
   js/sim.js           made-up answers for the demo and tests
   qr.svg              QR code for the student page's address
+poll/                 class poll: survey, votes, recall games (brief: ai-use-survey-and-recall-games.md)
+  index.html  board.html  demo.html   phones; projector, which also runs the poll; demo
+  sets/*.js           question sets, one file each (format at the top of ai-use-survey.js)
+  js/sets.js          the list of sets the page offers; add a new file here
+  js/model.js         tallies, percentages, table scores, spreadsheet, checking a set
+  js/chart.js         the 100% bars shared by projector and phones; colors checked with the dataviz validator
+  js/student.js  board.js   one mount function per page
+  js/sim.js           made-up answers for the demo and tests
 failures/             failure items from the week 1 assignment (brief: failure-items.md)
   index.html  browse.html  control.html  demo.html   form, class view, setup, demo
   js/items.js         checking an item, share links, topics, numbers, splitting, spreadsheet
@@ -77,6 +85,17 @@ own collections to `firestore.rules`.
   The last option of each question is "doesn't say" and is drawn in gray.
   Claude's request only allows the listed options; hand tags always win.
 - "Reset" means starting a new round. Old rounds are kept.
+- `poll/config`: the set, round, page and `state` (`closed`, `open`, `shown`).
+  Phones show the open page, save as students tap, and show the set's `after`
+  view (`chart`, `mine` or `none`) once the page is `shown`.
+- `pollRounds/{round}/answers/{phone}_{page}`: one document per phone and page,
+  replaced as answers change. Its id must be the phone's random code and the page
+  (checked in the rules), so a phone can only replace its own. Only the
+  projector page reads them.
+- `pollRounds/{round}/results/{page}`: the page's counts, written by the
+  projector page when it shows results; phones read this one document.
+- Question sets live in the public repository (Kenny, Dec 30): nothing is
+  graded, and reading ahead is studying.
 - `fieldGuide/config`: `phase` is `write`, `test` or `key`; tables' pages
   show the test items and then the key when it changes. The items and key are
   in the page's code, so this only keeps honest people from seeing them early.
@@ -117,7 +136,7 @@ For the database rules and a simulated class of 108:
    `teacher@example.com`, and a `firebase.json` pointing the Firestore emulator
    at port 8085.
 2. `npx firebase emulators:start --only firestore --project socsci19-class-tools`
-3. Run `tests/emulator/rules-and-load.mjs` and `tests/emulator/failures-rules.mjs`
+3. Run each file in `tests/emulator/`
    from a copy of this folder that can see that `node_modules`.
 
 After changing `firestore.rules`, remind Kenny to publish it in the Firebase

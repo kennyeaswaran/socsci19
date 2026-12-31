@@ -53,6 +53,50 @@ service cloud.firestore {
       }
     }
 
+    // ---- /poll/ : class polls (the AI-use survey, recall games, votes) ----
+
+    function pollConfig() {
+      return get(/databases/$(database)/documents/poll/config).data;
+    }
+    function pollOpen(rid, page) {
+      let c = pollConfig();
+      return c.roundId == rid && c.state == 'open' && c.page == page;
+    }
+    // One document per phone and page; its id is the phone's random code and
+    // the page, so a phone can only replace its own answers.
+    function isValidPollAnswer(a, aid) {
+      return a.keys().hasOnly(['page', 'answers', 'table', 'device', 'at'])
+        && a.keys().hasAll(['page', 'answers', 'table', 'device', 'at'])
+        && a.page is string && a.page.size() > 0 && a.page.size() <= 40
+        && a.device is string && a.device.size() >= 10 && a.device.size() <= 24
+        && aid == a.device + '_' + a.page
+        && a.answers is map && a.answers.size() <= 20
+        && (a.table == null || (a.table is int && a.table >= 1 && a.table <= 40))
+        && a.at == request.time;
+    }
+
+    // Which set, round and page is live, and whether voting is open. Anyone can read it.
+    match /poll/config {
+      allow get: if true;
+      allow write: if isInstructor();
+    }
+
+    match /pollRounds/{rid} {
+      allow read, write: if isInstructor();
+
+      match /answers/{aid} {
+        allow create, update: if pollOpen(rid, request.resource.data.page) && isValidPollAnswer(request.resource.data, aid);
+        allow read, delete: if isInstructor();
+      }
+
+      // A page's counts, written by the projector page when it shows the
+      // results, for phones to show after voting closes.
+      match /results/{pid} {
+        allow get: if true;
+        allow write: if isInstructor();
+      }
+    }
+
     // ---- /fieldGuide/ : which phase the 2A field guide is in ----
 
     match /fieldGuide/config {

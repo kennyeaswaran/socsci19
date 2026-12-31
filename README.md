@@ -3,6 +3,31 @@
 Web pages used in class in Soc Sci 19 (AI Literacy), UC Irvine. Published from
 this repository at <https://www.kennyeaswaran.org/socsci19/>.
 
+## Class poll
+
+One page students keep open for every survey, vote and recall game. You run it
+from the projector page: open a page of questions, stop voting, show the
+results, go on to the next.
+
+| Page | Who it's for |
+| --- | --- |
+| [`poll/`](https://www.kennyeaswaran.org/socsci19/poll/) | Students' phones. No sign-in. |
+| [`poll/board.html`](https://www.kennyeaswaran.org/socsci19/poll/board.html) | The projector, which also runs the poll. Instructor sign-in. |
+| [`poll/demo.html`](https://www.kennyeaswaran.org/socsci19/poll/demo.html) | The projector and a phone side by side, with made-up answers from 100 phones. |
+
+1. **Before class,** open the projector page, press **Setup**, and start a round
+   with the question set and a name ("Jan 5").
+2. **Space, Enter or the right arrow** does what the big button says: start
+   voting, stop voting, show results, next page. The numbered buttons jump to a
+   page; a page that already has answers shows its results. **N** switches the
+   results between the chart and a table of numbers.
+3. Phones save each answer as it's tapped and can change it until you stop
+   voting. Students pick their table once a day.
+4. **Setup → Download this round** gives a spreadsheet, one row per phone.
+
+Question sets are files in `poll/sets/`. The survey compares this class with
+Spring 2026 (130 responses) and Fall 2025 (66), counted from your response sheets.
+
 ## Same prompt, many chatbots
 
 Students ask a chatbot a set prompt and paste its reply; the projector shows how
