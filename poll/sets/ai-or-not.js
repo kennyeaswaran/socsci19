@@ -1,8 +1,8 @@
 // "AI or not?" for 1A: the same things on every page, sorted with lecture 1.2's
 // map one distinction at a time. No right answers: the split is the point.
-// Items settled with Kenny, Dec 30, 2026 (his seven from the plan less the chess
-// app, plus Grammarly and a human child, with six of Claude's). Page titles and
-// prompts are DRAFTS for him to edit.
+// Approved by Kenny, Dec 30, 2026: items (his seven from the plan less the chess
+// app, plus Grammarly and a human child, with six of Claude's), page titles,
+// prompts and the "In between" option.
 //
 // Pages 4 and 5 are optional in class: to stop after page 3, open Setup and
 // start the survey's round there (it's already selected).
