@@ -80,18 +80,27 @@ export function table(set, page, tallies) {
 export const LETTERS = 'ABCDEFGHIJ';
 const rightOf = (item) => [].concat(item.answer ?? []);
 
-/** One question's results as a list of its options, the right one marked, then why. */
+/**
+ * One question's results as a list of its options, the right one marked, then
+ * why. In a set with `answerIsFalse` (find the false statement), the answer is
+ * crossed out in red with the correction beside it in green (Kenny, Dec 31).
+ */
 export function choicePanel(set, page, item, counts, { mine = null } = {}) {
   const opts = optionsOf(set, page, item); const pct = percents(counts); const right = rightOf(item);
+  const strike = !!set.answerIsFalse;
   return h('div', { class: 'choice' },
-    h('ol', { class: 'choices' }, opts.map((o, i) => h('li', { class: [right.includes(o.id) && 'right', mine === o.id && 'mine'].filter(Boolean).join(' ') },
-      h('span', { class: 'letter' }, LETTERS[i]),
-      h('div', { class: 'body' }, h('p', { class: 'text' }, o.label),
-        h('div', { class: 'cbar', 'aria-hidden': 'true' }, h('i', { style: { width: `${pct[i]}%` } }))),
-      h('span', { class: 'pct' }, `${pct[i]}%`),
-      right.includes(o.id) && h('span', { class: 'tag' }, '✓ Right answer'),
-      mine === o.id && h('span', { class: 'tag you' }, 'You')))),
-    item.explain && h('p', { class: 'explain' }, item.explain));
+    h('ol', { class: 'choices' }, opts.map((o, i) => {
+      const isAnswer = right.includes(o.id);
+      return h('li', { class: [isAnswer && (strike ? 'struck' : 'right'), mine === o.id && 'mine'].filter(Boolean).join(' ') },
+        h('span', { class: 'letter' }, LETTERS[i]),
+        h('div', { class: 'body' }, h('p', { class: 'text' }, isAnswer && strike ? h('s', {}, o.label) : o.label),
+          h('div', { class: 'cbar', 'aria-hidden': 'true' }, h('i', { style: { width: `${pct[i]}%` } })),
+          isAnswer && strike && item.explain && h('p', { class: 'correction' }, h('span', { class: 'mark', 'aria-hidden': 'true' }, '✓'), item.explain)),
+        h('span', { class: 'pct' }, `${pct[i]}%`),
+        isAnswer && !strike && h('span', { class: 'tag' }, '✓ Right answer'),
+        mine === o.id && h('span', { class: 'tag you' }, 'You'));
+    })),
+    item.explain && !strike && h('p', { class: 'explain' }, item.explain));
 }
 
 export const tableName = (names, t) => (names?.[t] ? names[t] : `Table ${t}`);

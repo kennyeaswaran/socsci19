@@ -221,3 +221,12 @@ table.numbers thead th { font-weight: 600; color: var(--ink-2); vertical-align: 
 .board .tablenames .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
 .board .tablenames li.named .nm { color: var(--ink); font-weight: 700; }
 .board .tablenames .linkish { font-size: .75em; }
+/* find the false statement: the answer crossed out in red, the correction in green */
+.choices li.struck { border-color: var(--bad); background: var(--bad-wash); }
+.choices li.struck .text s { color: var(--bad); text-decoration-color: var(--bad); text-decoration-thickness: .12em; }
+.choices li.struck .letter { background: var(--bad); color: #fff; }
+.choices li.struck .cbar { background: rgb(255 255 255 / .7); }
+.choices li.struck .cbar i { background: var(--bad); }
+.correction { display: flex; gap: .55em; align-items: flex-start; padding: .5em .75em; border: 2px solid var(--ok); border-radius: .4em; background: color-mix(in srgb, var(--ok) 14%, var(--paper)); line-height: 1.35; }
+.correction .mark { color: var(--ok); font-weight: 800; }
+.struckline s { color: var(--bad); text-decoration-color: var(--bad); text-decoration-thickness: .12em; font-weight: 700; }

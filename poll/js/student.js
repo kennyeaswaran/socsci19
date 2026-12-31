@@ -113,8 +113,9 @@ export function mountStudent(root, store, { remember = true } = {}) {
           const had = got && right.includes(got.id);
           return h('li', { class: !got ? '' : had ? 'right' : 'wrong' }, h('p', { class: 'q' }, it.text),
             h('p', {}, got ? `You picked ${LETTERS[opts.indexOf(got)]}: ${had ? 'right!' : 'not this time.'}` : 'You didn’t answer this one.'),
-            h('p', {}, 'Answer: ', h('strong', {}, answerText)),
-            it.explain && h('p', { class: 'explain' }, it.explain));
+            set.answerIsFalse
+              ? [h('p', { class: 'struckline' }, 'The false one: ', h('s', {}, answerText)), it.explain && h('p', { class: 'correction' }, h('span', { class: 'mark', 'aria-hidden': 'true' }, '✓'), it.explain)]
+              : [h('p', {}, 'Answer: ', h('strong', {}, answerText)), it.explain && h('p', { class: 'explain' }, it.explain)]);
         }
         return h('li', { class: !got ? '' : right.includes(got.id) ? 'right' : 'wrong' }, h('p', { class: 'q' }, it.text),
           h('p', {}, 'You: ', h('strong', {}, got ? letter(got.id) + (got.short || got.label) : 'no answer')),

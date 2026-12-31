@@ -14,6 +14,7 @@ export default {
   title: 'Find the false statement',
   after: 'mine',
   scored: true,
+  answerIsFalse: true, // the answer is crossed out in red, its correction shown in green
   pages: [
     q('fs-1', 'Learning from examples, biases included', [
       'Graham Morehead describes machine learning as letting an AI teach itself from examples, instead of having people write out every rule by hand.',

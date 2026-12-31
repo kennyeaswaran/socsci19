@@ -6,7 +6,9 @@
 // An item may have `compare` (earlier classes' counts, in option order),
 // `answer` (the id of the right option, or a list of ids if several are right)
 // and `explain` (why, shown after the results). A set with `scored: true` is a
-// recall game: tables name themselves before page 1, and get points.
+// recall game: tables name themselves before page 1, and get points. With
+// `answerIsFalse` the answer is the false statement: results cross it out in
+// red and show its `explain` (the correction) beside it in green.
 
 export const optionsOf = (set, page, item) => item.options || set.scales?.[page.scale] || [];
 export const pageOf = (set, id) => set.pages.find((p) => p.id === id) || null;
