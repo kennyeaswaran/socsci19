@@ -1,0 +1,41 @@
+# Publishes the database rules whenever a push changes firestore.rules, so
+# there's nothing to paste into the Firebase console. Needs two repository
+# secrets (README, "Publishing the database rules"): FIREBASE_RULES_KEY, a key
+# for a Google service account with only the Firebase Rules Admin role, and
+# INSTRUCTOR_EMAIL. Until they're set, it skips publishing with a warning.
+name: Publish database rules
+on:
+  push:
+    branches: [main]
+    paths: ['firestore.rules', 'tools/publish-rules.py', '.github/workflows/publish-rules.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: publish-rules
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the secrets are set up
+        id: ready
+        env:
+          KEY: ${{ secrets.FIREBASE_RULES_KEY }}
+          EMAIL: ${{ secrets.INSTRUCTOR_EMAIL }}
+        run: |
+          if [ -n "$KEY" ] && [ -n "$EMAIL" ]; then echo "ok=yes" >> "$GITHUB_OUTPUT"
+          else echo "::warning::The rules weren't published: the FIREBASE_RULES_KEY and INSTRUCTOR_EMAIL secrets aren't set up yet (see README)."; echo "ok=no" >> "$GITHUB_OUTPUT"; fi
+      - name: Sign in to Google Cloud
+        id: auth
+        if: steps.ready.outputs.ok == 'yes'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_RULES_KEY }}
+          token_format: access_token
+      - name: Publish firestore.rules
+        if: steps.ready.outputs.ok == 'yes'
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+          EMAIL: ${{ secrets.INSTRUCTOR_EMAIL }}
+          PROJECT: socsci19-class-tools
+        run: python3 tools/publish-rules.py
