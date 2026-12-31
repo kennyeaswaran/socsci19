@@ -28,7 +28,7 @@ results, go on to the next.
 
 Question sets are files in `poll/sets/`:
 
-- **AI or not?** (1A): the same 13 everyday systems on five pages, sorted with
+- **AI or not?** (1A): the same 14 things on five pages, sorted with
   lecture 1.2's map: AI or not, the four verbs, tool or agent, then (optional)
   embodied or not and symbolic or neural. Its last page's button starts a round
   of the survey; to stop after page 3, use Setup, where the survey is already
