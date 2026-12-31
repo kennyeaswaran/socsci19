@@ -19,11 +19,20 @@ export function mountStudent(root, store, { remember = true } = {}) {
   const t = keep.get('table', null);
   let table = t && t.day === today() ? t.n : null;
   let config; let failed = false; let answers = {}; let saved = {}; let saving = null; let pending = false; let note = '';
-  let stopResult = null; let result = null; let resultKey = null;
 
-  const tableSel = h('select', { class: 'field', id: 'table', onchange: (e) => { table = Number(e.target.value) || null; keep.set('table', { n: table, day: today() }); if (Object.keys(answers).length) save(); } },
-    h('option', { value: '' }, 'Choose…'), Array.from({ length: 18 }, (_, i) => h('option', { value: i + 1, selected: table === i + 1 }, `Table ${i + 1}`)));
-  const head = h('header', {}, h('p', { class: 'kicker' }), h('h1', {}), h('p', { class: 'tablerow' }, h('label', { for: 'table' }, 'Your table'), tableSel));
+  const tableBox = h('div', { class: 'tablebox' });
+  function renderTable(picking = false) {
+    if (table && !picking) {
+      return fill(tableBox, h('span', {}, `You’re at table ${table}`), h('button', { class: 'linkish', type: 'button', onclick: () => { renderTable(true); tableBox.querySelector('select').focus(); } }, 'Change'));
+    }
+    const sel = h('select', { class: 'field', id: 'table', 'aria-label': 'Your table', onchange: (e) => {
+      table = Number(e.target.value) || null; keep.set('table', { n: table, day: today() });
+      renderTable(); if (Object.keys(answers).length) save();
+    } }, h('option', { value: '' }, 'Your table…'), Array.from({ length: 18 }, (_, i) => h('option', { value: i + 1, selected: table === i + 1 }, `Table ${i + 1}`)));
+    fill(tableBox, sel, table && h('button', { class: 'linkish', type: 'button', onclick: () => renderTable() }, 'Cancel'));
+  }
+  renderTable();
+  const head = h('header', {}, h('div', { class: 'toprow' }, h('p', { class: 'kicker' }), tableBox), h('h1', {}));
   const body = h('div', { class: 'body' });
   const status = h('p', { class: 'status', 'aria-live': 'polite' });
   root.classList.add('student');
@@ -81,6 +90,7 @@ export function mountStudent(root, store, { remember = true } = {}) {
   function renderAfter(set, page) {
     status.textContent = '';
     if (set.after === 'none') return fill(body, h('p', { class: 'notice' }, 'Look up at the screen.'), mineList(set, page));
+    const result = config.result?.page === page.id ? config.result : null;
     if (!result) return fill(body, h('p', { class: 'notice' }, 'Results are on the screen.'));
     const mine = cleanAnswers(set, page, saved);
     if (set.after === 'mine') {
@@ -116,16 +126,21 @@ export function mountStudent(root, store, { remember = true } = {}) {
   }
 
   let last = null;
-  const stop = store.watchConfig((c) => {
+  function apply(c) {
+    // An older copy (from a slow connection) never replaces a newer one.
+    if (c && config && (c.v || 0) < (config.v || 0)) return;
     config = c; failed = false;
     if (key() !== last) { last = key(); saved = keep.get(`a:${last}`, {}); answers = { ...saved }; note = ''; }
-    const want = c?.state === 'shown' && c.page ? key() : null;
-    if (want !== resultKey) {
-      stopResult?.(); stopResult = null; result = null; resultKey = want;
-      if (want) stopResult = store.watchResult(c.roundId, c.page, (r) => { result = r; render(); }, () => {});
-    }
     render();
-  }, () => { failed = true; render(); });
+  }
+  const stop = store.watchConfig(apply, () => { failed = true; render(); });
+  // A phone that was locked or in another app can take half a minute to hear
+  // about changes on its live connection, so it asks directly when it's back.
+  const fetchNow = () => { if (document.visibilityState === 'visible') store.fetchConfig().then(apply, () => {}); };
+  const wake = () => { if (document.visibilityState === 'visible') { store.wake(); fetchNow(); } };
+  document.addEventListener('visibilitychange', wake);
+  const back = (e) => { if (e.persisted) wake(); };
+  addEventListener('online', wake); addEventListener('pageshow', back); addEventListener('focus', fetchNow);
   render();
-  return () => { stop(); stopResult?.(); };
+  return () => { stop(); document.removeEventListener('visibilitychange', wake); removeEventListener('online', wake); removeEventListener('pageshow', back); removeEventListener('focus', fetchNow); };
 }

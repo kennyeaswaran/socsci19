@@ -41,6 +41,7 @@ poll/                 class poll: survey, votes, recall games (brief: ai-use-sur
   js/sets.js          the list of sets the page offers; add a new file here
   js/model.js         tallies, percentages, table scores, spreadsheet, checking a set
   js/chart.js         the 100% bars shared by projector and phones; colors checked with the dataviz validator
+  js/rest.js          reading one document without the live connection
   js/student.js  board.js   one mount function per page
   js/sim.js           made-up answers for the demo and tests
 failures/             failure items from the week 1 assignment (brief: failure-items.md)
@@ -85,15 +86,19 @@ own collections to `firestore.rules`.
   The last option of each question is "doesn't say" and is drawn in gray.
   Claude's request only allows the listed options; hand tags always win.
 - "Reset" means starting a new round. Old rounds are kept.
-- `poll/config`: the set, round, page and `state` (`closed`, `open`, `shown`).
-  Phones show the open page, save as students tap, and show the set's `after`
-  view (`chart`, `mine` or `none`) once the page is `shown`.
+- `poll/config`: the set, round, page and `state` (`closed`, `open`, `shown`),
+  the shown page's counts (`result`), and `v`, the time of the change. Phones
+  show the open page, save as students tap, and show the set's `after` view
+  (`chart`, `mine` or `none`) once the page is `shown`. A phone that comes back
+  from being locked can take half a minute to hear from its live connection, so
+  it also reads the config over Firestore's plain web address (`js/rest.js`) and
+  restarts the connection; `v` keeps an older copy from replacing a newer one.
 - `pollRounds/{round}/answers/{phone}_{page}`: one document per phone and page,
   replaced as answers change. Its id must be the phone's random code and the page
   (checked in the rules), so a phone can only replace its own. Only the
   projector page reads them.
 - `pollRounds/{round}/results/{page}`: the page's counts, written by the
-  projector page when it shows results; phones read this one document.
+  projector page when it shows results, kept as a record.
 - Question sets live in the public repository (Kenny, Dec 30): nothing is
   graded, and reading ahead is studying.
 - `fieldGuide/config`: `phase` is `write`, `test` or `key`; tables' pages

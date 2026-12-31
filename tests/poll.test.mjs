@@ -85,3 +85,13 @@ test('made-up answers are valid and roughly follow Spring 2026', () => {
   assert.ok(t.n === 400);
   assert.ok(t.items['face-unlock'][6] > 250, 'most unlock their phone with their face daily');
 });
+
+test('a document read over the plain web address turns into plain values', async () => {
+  const { fromRest } = await import('../poll/js/rest.js');
+  const doc = { mapValue: { fields: {
+    page: { stringValue: 'chatbots' }, state: { stringValue: 'shown' }, v: { integerValue: '1798675639214' }, result: { mapValue: { fields: {
+      page: { stringValue: 'chatbots' }, n: { integerValue: '3' }, items: { mapValue: { fields: { chatgpt: { arrayValue: { values: [{ integerValue: '0' }, { integerValue: '2' }] } } } } } } } },
+    gone: { nullValue: null }, open: { booleanValue: true }, x: { doubleValue: 1.5 }, empty: { arrayValue: {} },
+  } } };
+  assert.deepEqual(fromRest(doc), { page: 'chatbots', state: 'shown', v: 1798675639214, result: { page: 'chatbots', n: 3, items: { chatgpt: [0, 2] } }, gone: null, open: true, x: 1.5, empty: [] });
+});

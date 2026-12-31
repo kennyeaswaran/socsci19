@@ -13,6 +13,8 @@ export function memoryStore({ setId = 'ai-use-survey' } = {}) {
     watchUser: (cb) => { cb({ email: 'demo' }); return () => {}; },
     signIn: async () => {}, signOut: async () => {},
     watchConfig: (cb) => sub('config', () => cb(config)),
+    fetchConfig: async () => config,
+    wake: async () => {},
     async saveConfig(patch) { config = { ...config, ...patch }; tell('config'); },
     async saveAnswers(device, page, answers, table) {
       if (config.state !== 'open' || config.page !== page) throw denied();
@@ -22,7 +24,7 @@ export function memoryStore({ setId = 'ai-use-survey' } = {}) {
     watchResult: (rid, pid, cb) => sub('results', () => cb(round(rid)?.results[pid] || null)),
     watchAnswers: (rid, cb) => sub('answers', () => cb([...(round(rid)?.answers.values() || [])])),
     async writeResult(rid, pid, result) { round(rid).results[pid] = result; tell('results'); },
-    async startRound(id, name, sid) { rounds.set(id, { name, setId: sid, answers: new Map(), results: {} }); config = { roundId: id, roundName: name, setId: sid, page: null, state: 'closed' }; tell('config'); tell('answers'); },
+    async startRound(id, name, sid) { rounds.set(id, { name, setId: sid, answers: new Map(), results: {} }); config = { roundId: id, roundName: name, setId: sid, page: null, state: 'closed', result: null, v: Date.now() }; tell('config'); tell('answers'); },
     async listRounds() { return [...rounds].map(([id, r]) => ({ id, name: r.name, setId: r.setId })); },
     async readRound(id) { return [...(round(id)?.answers.values() || [])]; },
   };

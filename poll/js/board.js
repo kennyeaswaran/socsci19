@@ -90,7 +90,7 @@ export function mountBoard(root, store) {
   function primary() {
     const set = S(); const p = P(); const i = p ? pageIndex(set, p.id) : -1;
     if (!p) return ['Start page 1', () => go(set.pages[0].id, 'open')];
-    if (st.config.state === 'open') return ['Stop voting', () => go(p.id, 'closed')];
+    if (st.config.state === 'open') return ['Show results', () => show(p)];
     if (st.config.state === 'closed' && !st.answers.some((a) => a.page === p.id)) return ['Start voting', () => go(p.id, 'open')];
     if (st.config.state === 'closed') return ['Show results', () => show(p)];
     if (i < set.pages.length - 1) return [`Next: ${set.pages[i + 1].title}`, () => go(set.pages[i + 1].id, 'open')];
@@ -113,15 +113,20 @@ export function mountBoard(root, store) {
 
   async function go(pid, state) {
     busy = true; renderFoot();
-    try { await store.saveConfig({ page: pid, state }); } catch (e) { return fail(e); }
+    try { await store.saveConfig({ page: pid, state, result: null, v: Date.now() }); } catch (e) { return fail(e); }
     busy = false; numbers = false; renderFoot();
   }
   async function show(p) {
     busy = true; renderFoot();
     try {
+      // Close voting first, and give answers already on their way a moment to
+      // arrive, so the counts shown include every phone that tapped in time.
+      if (st.config.state === 'open') { await store.saveConfig({ state: 'closed', v: Date.now() }); await new Promise((r) => setTimeout(r, 1500)); }
       const t = tally(S(), p, st.answers);
-      await store.writeResult(st.config.roundId, p.id, { n: t.n, complete: t.complete, items: t.items });
-      await store.saveConfig({ page: p.id, state: 'shown' });
+      const result = { page: p.id, n: t.n, complete: t.complete, items: t.items };
+      await store.writeResult(st.config.roundId, p.id, result);
+      // The counts go in the config too, so phones show them the moment the page changes.
+      await store.saveConfig({ page: p.id, state: 'shown', result, v: Date.now() });
     } catch (e) { return fail(e); }
     busy = false; renderFoot();
   }

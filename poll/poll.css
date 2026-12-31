@@ -32,8 +32,10 @@ table.numbers thead th { font-weight: 600; color: var(--ink-2); vertical-align: 
 .student header { display: grid; gap: .3rem; }
 .student .kicker { color: var(--ink-2); font-size: .95rem; }
 .student h1 { font-size: 1.8rem; font-weight: 800; letter-spacing: -.01em; }
-.student .tablerow { display: flex; gap: .6rem; align-items: center; margin-top: .3rem; }
-.student .tablerow .field { width: auto; min-width: 9rem; padding: .4rem .6rem; }
+.student .toprow { display: flex; justify-content: space-between; align-items: center; gap: .6rem; min-height: 2.2rem; }
+.student .tablebox { display: flex; gap: .6rem; align-items: center; font-size: .92rem; color: var(--ink-2); }
+.student .tablebox .field { width: auto; padding: .3rem .5rem; font-size: .95rem; }
+.student .tablebox .linkish { font-size: .92rem; }
 .student .items { list-style: none; padding: 0; margin: 0; display: grid; gap: 1.3rem; }
 .student .items > li { display: grid; gap: .5rem; padding-bottom: 1.1rem; border-bottom: 1px solid var(--rule); }
 .student .q { font-weight: 700; font-size: 1.08rem; line-height: 1.3; }

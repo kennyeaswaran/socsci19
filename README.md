@@ -18,11 +18,12 @@ results, go on to the next.
 1. **Before class,** open the projector page, press **Setup**, and start a round
    with the question set and a name ("Jan 5").
 2. **Space, Enter or the right arrow** does what the big button says: start
-   voting, stop voting, show results, next page. The numbered buttons jump to a
+   voting, show results (which stops voting first), next page. The numbered buttons jump to a
    page; a page that already has answers shows its results. **N** switches the
    results between the chart and a table of numbers.
-3. Phones save each answer as it's tapped and can change it until you stop
-   voting. Students pick their table once a day.
+3. Phones save each answer as it's tapped and can change it until you show the
+   results. Students pick their table once a day; it then shows as a line in the
+   corner with a Change button.
 4. **Setup → Download this round** gives a spreadsheet, one row per phone.
 
 Question sets are files in `poll/sets/`. The survey compares this class with
