@@ -212,3 +212,21 @@ they really want or would like if at all possible; anyone who marked a work
 are counted together only when working out what an even split is). The page
 finds the best assignment by these rules exactly, not by trial and error.
 
+
+## Class list for Canvas
+
+[`class-list/`](https://www.kennyeaswaran.org/socsci19/class-list/) makes one
+table of every student's assignments (their fiction, and numbers for later
+assignments) to paste into a Canvas page, where only the class can see it. Like
+the fiction assigner, it runs in your browser and sends nothing anywhere.
+
+1. Open the fiction assigner's download (or this page's own list from last time).
+   Opening another file adds its students and columns, so a newer fiction
+   download brings in latecomers.
+2. **Add numbers for an assignment:** a column name, how many numbers each
+   student gets, and the highest number. Each student gets different numbers and
+   every number is used about equally; students who already have numbers keep them.
+3. **Copy the table** and paste it into the Canvas page (select everything there
+   first to replace an older table). **Download the list** and keep it: it has the
+   emails, and you open it here next time.
+

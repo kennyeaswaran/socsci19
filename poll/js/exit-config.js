@@ -3,7 +3,7 @@
 export const ATTENDANCE_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSftw7ih8YTQcaBqzqSWoQdGd6NWYtQmEA5bcLNKiJHvlRutLw/viewform';
 // The code box's field, from the form's pre-filled link ("entry.123456789").
 // Empty: students type their code into the form themselves.
-export const CODE_FIELD = '';
+export const CODE_FIELD = 'entry.303055417';
 
 export const formLink = (code) => (CODE_FIELD
   ? `${ATTENDANCE_FORM}?usp=pp_url&${CODE_FIELD}=${encodeURIComponent(code)}`

@@ -48,6 +48,8 @@ poll/                 class poll: survey, votes, recall games (brief: ai-use-sur
   js/exit-*.js        exit tickets: model (codes, numbers, attendance check), config (the
                       attendance form's address), student, board and admin parts
   js/sim.js           made-up answers for the demo and tests
+class-list/           one table of every student's assignments for a Canvas page (runs in the browser only)
+  list.js             reading and merging lists, numbers for an assignment, the table; app.js the page
 failures/             failure items from the week 1 assignment (brief: failure-items.md)
   index.html  browse.html  control.html  demo.html   form, class view, setup, demo
   js/items.js         checking an item, share links, topics, numbers, splitting, spreadsheet
