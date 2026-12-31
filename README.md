@@ -240,10 +240,11 @@ means published.
 
 It needs two repository secrets, set up once:
 
-1. In the Google Cloud console, open the project **socsci19-class-tools**, then
-   **IAM & Admin → Service accounts → Create service account**. Name it
-   `publish-rules`, give it the role **Firebase Rules Admin** (nothing else),
-   and finish.
+1. In the Google Cloud console, open the project **socsci19-class-tools**. Make
+   a custom role (**IAM & Admin → Roles → Create role**, "Publish database
+   rules") with every `firebaserules.` permission. Then **IAM & Admin → Service
+   accounts → Create service account**: name it `publish-rules`, give it that
+   role only, and finish.
 2. Open it, then **Keys → Add key → Create new key → JSON**. A file downloads.
 3. In this repository on GitHub: **Settings → Secrets and variables → Actions →
    New repository secret**. Add `FIREBASE_RULES_KEY` with the whole contents of

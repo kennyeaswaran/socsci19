@@ -17,10 +17,13 @@ console).
 
 ```
 index.html            list of tools
-tools/publish-rules.py  publishes firestore.rules through the Firebase Rules API (run by the workflow below)
-.github/workflows/publish-rules.yml  Kenny adds this one by hand on GitHub: remote tools can't write in .github/
-firestore.rules       security rules; pushing a change publishes them (.github/workflows/publish-rules.yml,
-                      once Kenny has set its two secrets; README, "Publishing the database rules")
+tools/publish-rules.py  publishes firestore.rules through the Firebase Rules API (run by the workflow below).
+                      Takes TOKEN from the workflow's sign-in step, or signs in itself from FIREBASE_RULES_KEY
+                      (no google-github-actions/auth needed, if that step ever breaks)
+.github/workflows/publish-rules.yml  Kenny edits this one on GitHub: remote tools can't write in .github/
+firestore.rules       security rules; pushing a change publishes them (working since Dec 31, 2026: the
+                      service account has a custom firebaserules.* role plus Service Account Token Creator on
+                      itself). After a rules change, ask Kenny to check the Actions tab shows a green check.
 shared/               used by every tool
   base.css  fonts/    colors, type, buttons, tally marks
   dom.js              h() and s() build elements; text is always text, never HTML
