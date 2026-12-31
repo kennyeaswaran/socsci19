@@ -3,9 +3,9 @@
 import { cleanTicket, CODE_RE, NUMBER_GOOD_FOR } from './exit-model.js';
 export function memoryStore({ setId = 'ai-use-survey' } = {}) {
   let config = { roundId: 'demo', roundName: 'Demo', setId, page: null, state: 'closed' };
-  const rounds = new Map([['demo', { name: 'Demo', setId, answers: new Map(), results: {} }]]);
+  const rounds = new Map([['demo', { name: 'Demo', setId, answers: new Map(), results: {}, tables: {} }]]);
   const round = (id) => rounds.get(id);
-  const subs = { config: new Set(), answers: new Set(), results: new Set(), exit: new Set(), tickets: new Set() };
+  const subs = { config: new Set(), answers: new Set(), results: new Set(), exit: new Set(), tickets: new Set(), names: new Set() };
   // Exit tickets, with the database rules' checks.
   let exit = null; const ex = new Map(); // meeting -> { tickets, codes, keys }
   const exm = (m) => { if (!ex.has(m)) ex.set(m, { tickets: new Map(), codes: new Set(), keys: new Map() }); return ex.get(m); };
@@ -29,7 +29,14 @@ export function memoryStore({ setId = 'ai-use-survey' } = {}) {
     watchResult: (rid, pid, cb) => sub('results', () => cb(round(rid)?.results[pid] || null)),
     watchAnswers: (rid, cb) => sub('answers', () => cb([...(round(rid)?.answers.values() || [])])),
     async writeResult(rid, pid, result) { round(rid).results[pid] = result; tell('results'); },
-    async startRound(id, name, sid) { rounds.set(id, { name, setId: sid, answers: new Map(), results: {} }); config = { roundId: id, roundName: name, setId: sid, page: null, state: 'closed', result: null, v: Date.now() }; tell('config'); tell('answers'); },
+    async startRound(id, name, sid, extra = {}) { rounds.set(id, { name, setId: sid, answers: new Map(), results: {}, tables: {} }); config = { roundId: id, roundName: name, setId: sid, page: null, state: 'closed', result: null, v: Date.now(), ...extra }; tell('config'); tell('answers'); tell('names'); },
+    async saveName(rid, t, name) {
+      const r = round(rid); const n = Number(t);
+      if (config.roundId !== rid || !config.naming || !(n >= 1 && n <= 40) || typeof name !== 'string' || !name.length || name.length > 24 || r.tables[t]?.locked) throw denied();
+      r.tables = { ...r.tables, [t]: { name } }; tell('names');
+    },
+    async lockName(rid, t) { const r = round(rid); r.tables = { ...r.tables, [t]: { name: null, locked: true } }; tell('names'); },
+    watchNames: (rid, cb) => sub('names', () => cb({ ...(round(rid)?.tables || {}) })),
     async listRounds() { return [...rounds].map(([id, r]) => ({ id, name: r.name, setId: r.setId })); },
     async readRound(id) { return [...(round(id)?.answers.values() || [])]; },
 

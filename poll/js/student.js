@@ -3,7 +3,7 @@
 import { h, fill, plural } from '../../shared/dom.js';
 import { setById } from './sets.js';
 import { optionsOf, pageOf, pageIndex, cleanAnswers } from './model.js';
-import { itemPanel, legend, colorsFor, fitLabels } from './chart.js';
+import { itemPanel, legend, colorsFor, fitLabels, LETTERS, tableName } from './chart.js';
 import { exitPart } from './exit-student.js';
 
 const mem = {
@@ -28,7 +28,7 @@ export function mountStudent(root, store, { remember = true } = {}) {
     }
     const sel = h('select', { class: 'field', id: 'table', 'aria-label': 'Your table', onchange: (e) => {
       table = Number(e.target.value) || null; keep.set('table', { n: table, day: today() });
-      renderTable(); if (Object.keys(answers).length) save();
+      renderTable(); if (Object.keys(answers).length) save(); if (S()?.scored) render();
     } }, h('option', { value: '' }, 'Your table…'), Array.from({ length: 18 }, (_, i) => h('option', { value: i + 1, selected: table === i + 1 }, `Table ${i + 1}`)));
     fill(tableBox, sel, table && h('button', { class: 'linkish', type: 'button', onclick: () => renderTable() }, 'Cancel'));
   }
@@ -53,6 +53,7 @@ export function mountStudent(root, store, { remember = true } = {}) {
     head.querySelector('.kicker').textContent = set ? set.title : '';
     const prompt = head.querySelector('.prompt');
     prompt.textContent = page?.prompt || ''; prompt.hidden = !page?.prompt || config?.state === 'shown';
+    if (!failed && config && set?.scored && !page) return renderNaming(set);
     if (failed || !config || !set || !page) {
       head.querySelector('h1').textContent = 'Class poll';
       fill(body, h('p', { class: failed ? 'notice bad' : 'notice' }, failed ? 'This page can’t reach the class database. Check your connection, then reload.'
@@ -70,13 +71,13 @@ export function mountStudent(root, store, { remember = true } = {}) {
   }
 
   function renderForm(set, page) {
-    fill(body, h('ol', { class: 'items' }, page.items.map((it) => {
+    fill(body, h('ol', { class: `items${set.scored ? ' quiz' : ''}` }, page.items.map((it) => {
       const opts = optionsOf(set, page, it);
       return h('li', {}, h('p', { class: 'q', id: `q-${it.id}` }, it.text),
-        h('div', { class: 'opts', role: 'radiogroup', 'aria-labelledby': `q-${it.id}` }, opts.map((o) => h('button', {
+        h('div', { class: 'opts', role: 'radiogroup', 'aria-labelledby': `q-${it.id}` }, opts.map((o, i) => h('button', {
           type: 'button', class: 'opt', role: 'radio', 'aria-checked': String(answers[it.id] === o.id),
           onclick: () => { answers = { ...answers, [it.id]: o.id }; render(); save(); },
-        }, o.short || o.label))));
+        }, set.scored && h('span', { class: 'letter' }, LETTERS[i]), o.short || o.label))));
     })));
     renderStatus(set, page);
   }
@@ -105,15 +106,61 @@ export function mountStudent(root, store, { remember = true } = {}) {
       return fill(body, h('ol', { class: 'items checked' }, page.items.map((it) => {
         const opts = optionsOf(set, page, it); const right = [].concat(it.answer ?? []);
         const got = opts.find((o) => o.id === mine[it.id]);
+        const letter = (id) => (set.scored ? `${LETTERS[opts.findIndex((o) => o.id === id)]}. ` : '');
+        const answerText = right.map((r) => letter(r) + opts.find((o) => o.id === r)?.label).join(' or ');
+        if (set.scored) {
+          // A recall question: say once whether they had it, then the answer and why.
+          const had = got && right.includes(got.id);
+          return h('li', { class: !got ? '' : had ? 'right' : 'wrong' }, h('p', { class: 'q' }, it.text),
+            h('p', {}, got ? `You picked ${LETTERS[opts.indexOf(got)]}: ${had ? 'right!' : 'not this time.'}` : 'You didn’t answer this one.'),
+            h('p', {}, 'Answer: ', h('strong', {}, answerText)),
+            it.explain && h('p', { class: 'explain' }, it.explain));
+        }
         return h('li', { class: !got ? '' : right.includes(got.id) ? 'right' : 'wrong' }, h('p', { class: 'q' }, it.text),
-          h('p', {}, 'You: ', h('strong', {}, got ? got.short || got.label : 'no answer')),
-          right.length > 0 && h('p', {}, 'Answer: ', h('strong', {}, right.map((r) => opts.find((o) => o.id === r)?.label).join(' or '))));
-      })));
+          h('p', {}, 'You: ', h('strong', {}, got ? letter(got.id) + (got.short || got.label) : 'no answer')),
+          right.length > 0 && h('p', {}, 'Answer: ', h('strong', {}, answerText)),
+          it.explain && h('p', { class: 'explain' }, it.explain));
+      })), set.scored && tableLine(result));
     }
     const opts = optionsOf(set, page, page.items[0]);
     fill(body, h('p', { class: 'muted' }, `${plural(result.n, 'phone')} answered.`), legend(opts, colorsFor(opts), { short: true }),
       h('div', { class: 'panels' }, page.items.map((it) => itemPanel(set, page, it, result.items[it.id] || [], { mine: mine[it.id] ?? null, minLabel: 12 }))));
     fitLabels(body);
+  }
+
+  // ---- recall games ----
+  function tableLine(result) {
+    if (!table) return h('p', { class: 'notice' }, 'Pick your table (top right) to see how it’s doing.');
+    const mine = result.tables?.[table]; const row = (config.standings || []).find((r) => r.table === table);
+    return h('div', { class: 'tableline' }, h('p', { class: 'tname' }, tableName(config.names, table)),
+      mine && h('p', {}, `${mine.right} of ${mine.members} right on this one`),
+      row && h('p', {}, `${row.points.toFixed(1)} points so far: `, h('strong', {}, `${ordinal(row.place)} of ${config.standings.length}`)));
+  }
+  const ordinal = (n) => `${n}${[, 'st', 'nd', 'rd'][(n % 100 >> 3) ^ 1 && n % 10] || 'th'}`;
+  let nameDraft = null;
+  function renderNaming(set) {
+    head.querySelector('h1').textContent = set.title; head.querySelector('.kicker').textContent = 'Recall game';
+    status.textContent = '';
+    const current = table ? config.names?.[table] : null;
+    if (!table) return fill(body, h('p', { class: 'notice' }, 'Pick your table (top right). Then you can name it; questions appear here when your instructor starts.'));
+    if (!config.naming) return fill(body, h('p', { class: 'notice' }, `You’re playing as ${tableName(config.names, table)}. Questions appear here when your instructor starts.`));
+    if ((config.locked || []).includes(table)) return fill(body, h('p', { class: 'notice' }, `Your instructor removed that name, so your table is Table ${table} today.`));
+    if (body.querySelector('.naming-form') && body.dataset.table === String(table)) {
+      const c = body.querySelector('.current'); if (c) c.textContent = current ? `Now: ${current}` : 'No name yet.'; return;
+    }
+    body.dataset.table = String(table);
+    const input = h('input', { class: 'field', id: 'tname', maxlength: 24, autocomplete: 'off', placeholder: `Table ${table}`, oninput: (e) => { nameDraft = e.target.value; } });
+    input.value = nameDraft ?? current ?? '';
+    const msg = h('p', { class: 'bad-text', 'aria-live': 'polite' });
+    fill(body, h('form', { class: 'naming-form', onsubmit: async (e) => {
+      e.preventDefault(); const v = input.value.trim().replace(/\s+/g, ' ');
+      if (!v) { msg.textContent = 'Type a name first.'; return; }
+      try { await store.saveName(config.roundId, table, v); nameDraft = null; msg.textContent = 'Saved. Anyone at your table can change it until the first results.'; } catch (err) {
+        msg.textContent = err.code === 'permission-denied' ? 'Names can’t be changed now.' : 'Not saved: check your connection.';
+      }
+    } }, h('label', { for: 'tname', class: 'q' }, 'Your table’s name'), h('p', { class: 'current muted' }, current ? `Now: ${current}` : 'No name yet.'),
+      h('div', { class: 'row' }, input, h('button', { class: 'btn main', type: 'submit' }, 'Save')), msg,
+      h('p', { class: 'muted small' }, 'Keep it something you’d be happy to see on the projector.')));
   }
 
   // Saves the whole page's answers a moment after the last tap.

@@ -49,10 +49,14 @@ export async function firestoreStore({ instructor = false, emulator = null } = {
     // The projector page
     watchAnswers: (rid, cb, onError) => onSnapshot(answersRef(rid), (s) => cb(s.docs.map((d) => ({ ...d.data(), at: when(d.data().at) }))), onError),
     writeResult: (rid, pid, result) => setDoc(resultRef(rid, pid), result),
-    async startRound(id, name, setId) {
+    async startRound(id, name, setId, extra = {}) {
       await setDoc(roundRef(id), { name, setId, startedAt: serverTimestamp() });
-      await setDoc(configRef, { roundId: id, roundName: name, setId, page: null, state: 'closed', result: null, v: Date.now() });
+      await setDoc(configRef, { roundId: id, roundName: name, setId, page: null, state: 'closed', result: null, v: Date.now(), ...extra });
     },
+    // Recall games: tables name themselves until the first results are shown.
+    saveName: (rid, table, name) => setDoc(doc(db, 'pollRounds', rid, 'tables', String(table)), { name }),
+    lockName: (rid, table) => setDoc(doc(db, 'pollRounds', rid, 'tables', String(table)), { name: null, locked: true }),
+    watchNames: (rid, cb, onError) => onSnapshot(collection(db, 'pollRounds', rid, 'tables'), (s) => cb(Object.fromEntries(s.docs.map((d) => [d.id, d.data()]))), onError),
     async listRounds() {
       const s = await getDocs(query(collection(db, 'pollRounds'), orderBy('startedAt', 'desc')));
       return s.docs.map((d) => ({ id: d.id, ...d.data(), startedAt: when(d.data().startedAt) }));

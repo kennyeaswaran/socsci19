@@ -3,8 +3,10 @@
 //
 // A set has pages; a page has items. Every item takes one answer: one of the
 // page's scale (`page.scale`, from `set.scales`) or of its own `options`.
-// An item may have `compare` (earlier classes' counts, in option order) and
-// `answer` (the id of the right option, or a list of ids if several are right).
+// An item may have `compare` (earlier classes' counts, in option order),
+// `answer` (the id of the right option, or a list of ids if several are right)
+// and `explain` (why, shown after the results). A set with `scored: true` is a
+// recall game: tables name themselves before page 1, and get points.
 
 export const optionsOf = (set, page, item) => item.options || set.scales?.[page.scale] || [];
 export const pageOf = (set, id) => set.pages.find((p) => p.id === id) || null;
@@ -75,6 +77,49 @@ export function tableScores(set, page, docs) {
     .sort((a, b) => b.share - a.share || b.answered - a.answered || a.table - b.table);
 }
 
+/** Items that have a right answer: the ones a recall game scores. */
+export const scoredItems = (page) => page.items.filter((it) => rightIds(it));
+
+/**
+ * Recall-game scores by table (Kenny, Dec 31). For each scored item on a page
+ * whose results have been shown, a table scores the share of its members who
+ * got it right. A table's members for a page are the phones at that table that
+ * answered that page or an earlier shown one, so skipping a question counts as
+ * wrong but arriving late doesn't. A phone's table is the one on its latest
+ * answer up to that page; phones with no table count for nobody.
+ * Returns { pages: { pid: { table: { right, members } } }, rows: [{ table, points, place }] }.
+ */
+export function standings(set, shown, docs) {
+  const order = set.pages.filter((p) => shown.includes(p.id));
+  const byDevice = new Map();
+  for (const d of docs) { if (!byDevice.has(d.device)) byDevice.set(d.device, new Map()); byDevice.get(d.device).set(d.page, d); }
+  const points = new Map(); const pages = {};
+  const seen = new Map(); // device -> its table so far
+  for (const p of order) {
+    for (const [dev, m] of byDevice) {
+      const d = m.get(p.id);
+      if (d && Object.keys(cleanAnswers(set, p, d.answers)).length) seen.set(dev, d.table || seen.get(dev) || null);
+    }
+    const members = new Map();
+    for (const t of seen.values()) if (t) members.set(t, (members.get(t) || 0) + 1);
+    const items = scoredItems(p); const out = {};
+    for (const [t, n] of members) {
+      let right = 0;
+      for (const [dev, m] of byDevice) {
+        if (seen.get(dev) !== t) continue;
+        const a = cleanAnswers(set, p, m.get(p.id)?.answers);
+        for (const it of items) if (rightIds(it).includes(a[it.id])) right++;
+      }
+      if (items.length) { out[t] = { right, members: n * items.length }; points.set(t, (points.get(t) || 0) + right / n); }
+    }
+    if (items.length) pages[p.id] = out;
+  }
+  const rows = [...points].map(([table, pts]) => ({ table, points: Math.round(pts * 100) / 100 }))
+    .sort((a, b) => b.points - a.points || a.table - b.table);
+  rows.forEach((r, i) => { r.place = i && rows[i - 1].points === r.points ? rows[i - 1].place : i + 1; });
+  return { pages, rows };
+}
+
 /** One row per device and page, one column per item, labels rather than ids. */
 export function toCsv(set, docs) {
   const esc = (v) => {
@@ -122,6 +167,8 @@ export function problemsIn(set) {
         if (c.length !== opts.length) out.push(`${p.id}/${it.id}: ${k} has ${c.length} counts for ${opts.length} options`);
       }
       for (const r of rightIds(it) || []) if (!opts.some((o) => o.id === r)) out.push(`${p.id}/${it.id}: answer ${r} isn't an option`);
+      if (it.explain !== undefined && (typeof it.explain !== 'string' || it.explain.length > 400)) out.push(`${p.id}/${it.id}: explain over 400 characters`);
+      if (set.scored && !rightIds(it)) out.push(`${p.id}/${it.id}: a scored set needs an answer for every item`);
     }
   }
   return out;

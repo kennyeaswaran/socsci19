@@ -2,17 +2,21 @@
 // page for voting, close it, show the results, move on.
 import { h, fill, plural, tally as marks } from '../../shared/dom.js';
 import { SETS, setById } from './sets.js';
-import { tally, toCsv, pageOf, pageIndex, optionsOf } from './model.js';
-import { itemPanel, legend, colorsFor, table, fitLabels } from './chart.js';
+import { tally, toCsv, pageOf, pageIndex, optionsOf, standings, scoredItems } from './model.js';
+import { itemPanel, legend, colorsFor, table, fitLabels, choicePanel, standingsList, tableName, LETTERS } from './chart.js';
 import { exitBoard } from './exit-board.js';
 
 const newRoundId = () => `r${new Date().toISOString().slice(0, 10)}-${Math.random().toString(36).slice(2, 6)}`;
 const slug = (s) => (s || 'poll').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'poll';
 const URL_TEXT = 'kennyeaswaran.org/socsci19/poll';
+// A recall game's round starts with tables naming themselves, and keeps the
+// pages shown so far and the standings in the config for phones to read.
+const startFor = (sid) => (setById(sid)?.scored ? { naming: true, shown: [], standings: [], names: {}, locked: [] } : {});
 
 export function mountBoard(root, store) {
   const st = { user: undefined, config: undefined, answers: [], error: null };
   let offAnswers = null; let round = null; let busy = false; let numbers = false; let before = 0;
+  let view = 'results'; let names = {}; let offNames = null; let nameTimer = null;
   root.classList.add('board');
 
   const fail = (e) => { st.error = e; render(); };
@@ -47,7 +51,7 @@ export function mountBoard(root, store) {
     const pick = h('select', { class: 'field', 'aria-label': 'Question set' }, SETS.map((s) => h('option', { value: s.id, selected: s.id === ((st.config && S()?.next) || st.config?.setId) }, s.title)));
     const msg = h('p', { class: 'bad-text' });
     return h('div', { class: 'stack' }, h('label', {}, 'Question set', pick), h('label', {}, 'Round name', name),
-      h('p', { class: 'row' }, h('button', { class: 'btn main', onclick: async () => { try { await store.startRound(newRoundId(), name.value.trim() || 'Round', pick.value); setup.close?.(); } catch (e) { e.code === 'permission-denied' ? fail(e) : (msg.textContent = e.message); } } }, 'Start round')), msg);
+      h('p', { class: 'row' }, h('button', { class: 'btn main', onclick: async () => { try { await store.startRound(newRoundId(), name.value.trim() || 'Round', pick.value, startFor(pick.value)); setup.close?.(); } catch (e) { e.code === 'permission-denied' ? fail(e) : (msg.textContent = e.message); } } }, 'Start round')), msg);
   }
 
   // ---- the page ---------------------------------------------------------------
@@ -71,14 +75,19 @@ export function mountBoard(root, store) {
     const set = S(); const p = P();
     fill(top, h('div', { class: 'titles' },
       h('p', { class: 'kicker' }, h('span', {}, set.title), p && h('span', { class: 'pageno' }, `Page ${pageIndex(set, p.id) + 1} of ${set.pages.length}`)),
-      h('h1', {}, p ? p.title : st.config.roundName)),
+      h('h1', {}, standingsOn() ? (lastShown() ? 'Final standings' : 'Standings') : p ? p.title : st.config.roundName)),
     st.config.state !== 'shown' || !p ? null : join());
   }
 
   function renderStage() {
     const set = S(); const p = P();
-    if (!p) return fill(stage, h('div', { class: 'ready' }, join(true), h('p', {}, 'Scan the code, or go to ', h('strong', {}, URL_TEXT), '. Keep the page open; the questions appear by themselves.')));
+    if (!p) return fill(stage, h('div', { class: 'ready' }, join(true), set.scored ? namingPanel()
+      : h('p', {}, 'Scan the code, or go to ', h('strong', {}, URL_TEXT), '. Keep the page open; the questions appear by themselves.')));
+    if (standingsOn()) return fill(stage, h('div', { class: 'standwrap' }, standingsList(st.config.standings, st.config.names, outOf())));
     const t = tally(set, p, st.answers);
+    if (st.config.state === 'shown' && set.scored) {
+      return fill(stage, h('div', { class: 'quizres' }, p.items.map((it) => choicePanel(set, p, it, t.items[it.id]))));
+    }
     if (st.config.state === 'shown') {
       const opts = optionsOf(set, p, p.items[0]);
       if (numbers) return fill(stage, h('div', { class: 'tablewrap' }, table(set, p, t)));
@@ -88,11 +97,41 @@ export function mountBoard(root, store) {
     }
     const fresh = before; before = t.n;
     fill(stage, h('div', { class: 'voting' },
-      h('div', { class: 'qcol' }, p.prompt && h('p', { class: 'prompt' }, p.prompt),
-        h('ol', { class: `qlist${p.items.length > 7 ? ' long' : ''}` }, p.items.map((it) => h('li', {}, it.text)))),
+      set.scored ? h('div', { class: 'qcol' }, p.items.map((it) => [h('p', { class: 'prompt' }, it.text), h('ol', { class: 'qlist options' }, optionsOf(set, p, it).map((o, i) => h('li', {}, h('span', { class: 'letter' }, LETTERS[i]), o.label)))]))
+        : h('div', { class: 'qcol' }, p.prompt && h('p', { class: 'prompt' }, p.prompt),
+          h('ol', { class: `qlist${p.items.length > 7 ? ' long' : ''}` }, p.items.map((it) => h('li', {}, it.text)))),
       h('div', { class: 'side' }, join(true),
         h('div', { class: 'strokes', 'aria-hidden': 'true' }, marks(t.n, fresh)),
         h('p', { class: 'statehint' }, st.config.state === 'open' ? 'Voting is open' : 'Voting is closed'))));
+  }
+
+  // ---- recall games ----
+  const standingsOn = () => S().scored && view === 'standings' && (st.config.shown || []).length > 0;
+  const lastShown = () => { const set = S(); return st.config.page === set.pages[set.pages.length - 1].id && st.config.state === 'shown'; };
+  const outOf = () => S().pages.filter((p) => (st.config.shown || []).includes(p.id)).reduce((k, p) => k + scoredItems(p).length, 0);
+  function toggleStandings() { view = view === 'standings' ? 'results' : 'standings'; render(); }
+  const namesNow = () => ({
+    names: Object.fromEntries(Object.entries(names).filter(([, v]) => v.name && !v.locked).map(([t, v]) => [t, v.name])),
+    locked: Object.entries(names).filter(([, v]) => v.locked).map(([t]) => Number(t)),
+  });
+  // The names travel in the config too, so phones see their table's name.
+  function syncNames() {
+    if (!st.config?.naming) return;
+    const now = namesNow();
+    if (JSON.stringify(now.names) === JSON.stringify(st.config.names || {}) && JSON.stringify(now.locked) === JSON.stringify(st.config.locked || [])) return;
+    clearTimeout(nameTimer);
+    nameTimer = setTimeout(() => { if (st.config?.naming) store.saveConfig({ ...namesNow(), v: Date.now() }).catch(fail); }, 600);
+  }
+  function namingPanel() {
+    const open = st.config.naming;
+    return h('div', { class: 'naming' },
+      h('h2', {}, open ? 'Name your table' : 'Table names'),
+      h('p', {}, open ? ['Scan the code, or go to ', h('strong', {}, URL_TEXT), ', pick your table, and give it a name. Names can change until the first results.'] : 'Names are set for today.'),
+      h('ol', { class: 'tablenames' }, Array.from({ length: 18 }, (_, i) => i + 1).map((n) => {
+        const v = names[n]; const named = v?.name && !v.locked;
+        return h('li', { class: named ? 'named' : '' }, h('span', { class: 'n' }, String(n)), h('span', { class: 'nm' }, named ? v.name : v?.locked ? `Table ${n}` : '—'),
+          named && h('button', { class: 'linkish', type: 'button', title: 'Remove this name: the table goes back to its number and can\u2019t rename itself', onclick: () => store.lockName(st.config.roundId, n).catch(fail) }, 'Remove'));
+      })));
   }
 
   function primary() {
@@ -102,6 +141,7 @@ export function mountBoard(root, store) {
     if (st.config.state === 'closed' && !st.answers.some((a) => a.page === p.id)) return ['Start voting', () => go(p.id, 'open')];
     if (st.config.state === 'closed') return ['Show results', () => show(p)];
     if (i < set.pages.length - 1) return [`Next: ${set.pages[i + 1].title}`, () => go(set.pages[i + 1].id, 'open')];
+    if (set.scored && view !== 'standings') return ['Final standings', () => { view = 'standings'; render(); }];
     const after = set.next && setById(set.next);
     if (after) return [`Next: ${after.title}`, () => nextRound(after.id)];
     return ['Back to the start', () => go(null, 'closed')];
@@ -110,7 +150,7 @@ export function mountBoard(root, store) {
   // offers a fresh round of that set, with the same round name.
   async function nextRound(sid) {
     busy = true; renderFoot();
-    try { await store.startRound(newRoundId(), st.config.roundName, sid); } catch (e) { return fail(e); }
+    try { await store.startRound(newRoundId(), st.config.roundName, sid, startFor(sid)); } catch (e) { return fail(e); }
     busy = false; numbers = false; render();
   }
 
@@ -122,7 +162,8 @@ export function mountBoard(root, store) {
         onclick: () => (pg.id === p?.id ? null : st.answers.some((a) => a.page === pg.id) ? show(pg) : go(pg.id, 'closed')),
       }, String(k + 1)))),
       h('span', { class: 'status' }, st.config.roundName),
-      p && st.config.state === 'shown' && h('button', { class: 'btn small', type: 'button', onclick: () => { numbers = !numbers; renderStage(); renderFoot(); } }, numbers ? 'Chart' : 'Numbers'),
+      p && st.config.state === 'shown' && !set.scored && h('button', { class: 'btn small', type: 'button', onclick: () => { numbers = !numbers; renderStage(); renderFoot(); } }, numbers ? 'Chart' : 'Numbers'),
+      set.scored && (st.config.shown || []).length > 0 && h('button', { class: 'btn small', type: 'button', onclick: toggleStandings }, standingsOn() ? 'Back to the question' : 'Standings'),
       p && st.config.state !== 'open' && st.answers.some((a) => a.page === p.id) && h('button', { class: 'btn small', type: 'button', disabled: busy, onclick: () => go(p.id, 'open') }, 'Reopen voting'),
       h('button', { class: 'btn small', type: 'button', onclick: () => ex.openDialog(setup) }, 'Exit ticket'),
       h('button', { class: 'btn small', type: 'button', onclick: openSetup }, 'Setup'),
@@ -132,7 +173,7 @@ export function mountBoard(root, store) {
   async function go(pid, state) {
     busy = true; renderFoot();
     try { await store.saveConfig({ page: pid, state, result: null, v: Date.now() }); } catch (e) { return fail(e); }
-    busy = false; numbers = false; renderFoot();
+    busy = false; numbers = false; view = 'results'; renderFoot();
   }
   async function show(p) {
     busy = true; renderFoot();
@@ -142,9 +183,18 @@ export function mountBoard(root, store) {
       if (st.config.state === 'open') { await store.saveConfig({ state: 'closed', v: Date.now() }); await new Promise((r) => setTimeout(r, 1500)); }
       const t = tally(S(), p, st.answers);
       const result = { page: p.id, n: t.n, complete: t.complete, items: t.items };
+      let game = {};
+      if (S().scored) {
+        // Points for every page shown so far; names stop changing at the first results.
+        const shown = [...new Set([...(st.config.shown || []), p.id])];
+        const sc = standings(S(), shown, st.answers);
+        result.tables = sc.pages[p.id] || {};
+        clearTimeout(nameTimer);
+        game = { shown, standings: sc.rows, naming: false, ...namesNow() };
+      }
       await store.writeResult(st.config.roundId, p.id, result);
       // The counts go in the config too, so phones show them the moment the page changes.
-      await store.saveConfig({ page: p.id, state: 'shown', result, v: Date.now() });
+      await store.saveConfig({ page: p.id, state: 'shown', result, ...game, v: Date.now() });
     } catch (e) { return fail(e); }
     busy = false; renderFoot();
   }
@@ -167,7 +217,8 @@ export function mountBoard(root, store) {
   addEventListener('keydown', (e) => {
     if (!st.config || ex.isOpen() || setup.open || ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName) || busy) return;
     if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); primary()[1](); }
-    if (e.key === 'n' || e.key === 'N') { numbers = !numbers; renderStage(); renderFoot(); }
+    if ((e.key === 'n' || e.key === 'N') && !S().scored) { numbers = !numbers; renderStage(); renderFoot(); }
+    if ((e.key === 's' || e.key === 'S') && S().scored && (st.config.shown || []).length) toggleStandings();
   });
 
   let resized = null;
@@ -190,11 +241,13 @@ export function mountBoard(root, store) {
     offConfig = store.watchConfig((c) => {
       st.config = c;
       if (c && c.roundId !== round) {
-        offAnswers?.(); round = c.roundId; st.answers = []; before = 0;
+        offAnswers?.(); round = c.roundId; st.answers = []; before = 0; view = 'results';
+        offNames?.(); offNames = null; names = {};
+        if (setById(c.setId)?.scored) offNames = store.watchNames(round, (n) => { names = n; syncNames(); if (st.config && !st.config.page && !ex.isOpen()) renderStage(); }, fail);
         offAnswers = store.watchAnswers(round, (a) => { st.answers = a; if (st.config && !st.error && !ex.isOpen() && setById(st.config.setId)) { renderTop(); if (st.config.state !== 'shown') renderStage(); renderFoot(); } }, fail);
       }
       render();
     }, fail);
   }); });
-  return () => { offUser(); offConfig?.(); offAnswers?.(); offExit?.(); };
+  return () => { offUser(); offConfig?.(); offAnswers?.(); offExit?.(); offNames?.(); };
 }

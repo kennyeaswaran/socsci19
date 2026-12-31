@@ -60,6 +60,10 @@ service cloud.firestore {
     function pollConfig() {
       return get(/databases/$(database)/documents/poll/config).data;
     }
+    function pollNaming(rid) {
+      let c = pollConfig();
+      return c.roundId == rid && c.get('naming', false) == true;
+    }
     function pollOpen(rid, page) {
       let c = pollConfig();
       return c.roundId == rid && c.state == 'open' && c.page == page;
@@ -89,6 +93,18 @@ service cloud.firestore {
       match /answers/{aid} {
         allow create, update: if pollOpen(rid, request.resource.data.page) && isValidPollAnswer(request.resource.data, aid);
         allow read, delete: if isInstructor();
+      }
+
+      // A recall game's table names. Any phone may set its table's name while
+      // the projector page has naming open (until the first results); a name the
+      // instructor removed stays locked. Phones get the names from the config.
+      match /tables/{t} {
+        allow create, update: if pollNaming(rid) && t.matches('[1-9]|[1-3][0-9]|40')
+          && request.resource.data.keys().hasOnly(['name']) && request.resource.data.keys().hasAll(['name'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 24
+          && (resource == null || resource.data.get('locked', false) != true);
+        allow read, write: if isInstructor();
       }
 
       // A page's counts, written by the projector page when it shows the

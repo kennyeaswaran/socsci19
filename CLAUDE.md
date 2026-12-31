@@ -113,6 +113,16 @@ own collections to `firestore.rules`.
   projector page when it shows results, kept as a record.
 - Question sets live in the public repository (Kenny, Dec 30): nothing is
   graded, and reading ahead is studying.
+- Recall games (Kenny, Dec 31): a set with `scored: true`, every item with an
+  `answer` and usually an `explain`. Its round's config also holds `naming`
+  (true until the first results), `names` ({table: name}), `locked` (tables whose
+  name Kenny removed), `shown` (pages whose results were shown) and `standings`
+  ([{table, points, place}]); `result.tables` has each table's right and members
+  for the shown page. `model.js` `standings()`: a table scores the share of its
+  members right, members being phones at that table that answered that page or an
+  earlier shown one. Names are typed into `pollRounds/{round}/tables/{n}` (rules:
+  only while `naming`, 1 to 24 characters, never once locked); the projector page
+  copies them into the config for phones.
 - Exit tickets (Kenny, Dec 31; attendance counts toward the grade). `exit/config`:
   `meeting` (the date in Irvine, `2027-01-05`), `state` (`open`, `closed`),
   `note` (shown on phones after sending), `v`. While it's open, phones show the

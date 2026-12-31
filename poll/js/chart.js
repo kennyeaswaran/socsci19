@@ -75,3 +75,34 @@ export function table(set, page, tallies) {
       return groups.map(([g, counts], k) => h('tr', {}, h('th', {}, k === 0 ? it.text : ''), h('td', {}, g), percents(counts).map((p) => h('td', {}, `${p}%`))));
     })));
 }
+
+// ---- recall games ----
+export const LETTERS = 'ABCDEFGHIJ';
+const rightOf = (item) => [].concat(item.answer ?? []);
+
+/** One question's results as a list of its options, the right one marked, then why. */
+export function choicePanel(set, page, item, counts, { mine = null } = {}) {
+  const opts = optionsOf(set, page, item); const pct = percents(counts); const right = rightOf(item);
+  return h('div', { class: 'choice' },
+    h('ol', { class: 'choices' }, opts.map((o, i) => h('li', { class: [right.includes(o.id) && 'right', mine === o.id && 'mine'].filter(Boolean).join(' ') },
+      h('span', { class: 'letter' }, LETTERS[i]),
+      h('div', { class: 'body' }, h('p', { class: 'text' }, o.label),
+        h('div', { class: 'cbar', 'aria-hidden': 'true' }, h('i', { style: { width: `${pct[i]}%` } }))),
+      h('span', { class: 'pct' }, `${pct[i]}%`),
+      right.includes(o.id) && h('span', { class: 'tag' }, '✓ Right answer'),
+      mine === o.id && h('span', { class: 'tag you' }, 'You')))),
+    item.explain && h('p', { class: 'explain' }, item.explain));
+}
+
+export const tableName = (names, t) => (names?.[t] ? names[t] : `Table ${t}`);
+
+/** The day's standings: place, table, points out of the questions so far. */
+export function standingsList(rows, names, outOf) {
+  if (!rows?.length) return h('p', { class: 'muted' }, 'No table has answered yet.');
+  const best = Math.max(outOf, ...rows.map((r) => r.points)) || 1;
+  return h('ol', { class: 'standings', style: { '--rows': Math.ceil(rows.length / 2) } }, rows.map((r) => h('li', { class: r.place <= 3 ? `top p${r.place}` : '' },
+    h('span', { class: 'place' }, String(r.place)),
+    h('div', { class: 'who' }, h('span', { class: 'name' }, tableName(names, r.table)), names?.[r.table] && h('span', { class: 'sub' }, `table ${r.table}`),
+      h('div', { class: 'sbar', 'aria-hidden': 'true' }, h('i', { style: { width: `${(r.points / best) * 100}%` } }))),
+    h('span', { class: 'pts' }, r.points.toFixed(1)))));
+}

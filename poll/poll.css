@@ -174,3 +174,50 @@ table.numbers thead th { font-weight: 600; color: var(--ink-2); vertical-align: 
 .demo .screen.scroll { overflow: auto; }
 .admin table.numbers { width: auto; }
 .admin table.numbers th, .admin table.numbers td { text-align: left; padding-right: 1.4em; }
+
+/* ---- recall games ---- */
+.letter { display: inline-grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--wash); color: var(--ink); font-weight: 800; flex: none; }
+.student .items.quiz .opts { display: grid; gap: .5rem; }
+.student .items.quiz .opt { display: flex; gap: .6rem; align-items: flex-start; padding: .6rem .7rem; line-height: 1.35; width: 100%; }
+.student .items.quiz .opt[aria-checked="true"] .letter { background: #fff; color: var(--blue-deep); }
+.explain { padding: .6rem .8rem; border-left: 4px solid var(--ok); background: var(--wash); line-height: 1.4; }
+.student .tableline { display: grid; gap: .2rem; padding: .8rem 1rem; border: 2px solid var(--ink); border-radius: .6rem; }
+.student .tableline .tname { font-weight: 800; font-size: 1.15rem; }
+.student .naming-form { display: grid; gap: .6rem; }
+.student .naming-form .row .field { flex: 1 1 12rem; }
+.choices { list-style: none; padding: 0; margin: 0; display: grid; gap: .55em; }
+.choices li { display: grid; grid-template-columns: auto minmax(0, 1fr) 3.2em; gap: .2em .8em; align-items: start; padding: .45em .6em; border-radius: .4em; border: 2px solid transparent; }
+.choices li .body { display: grid; gap: .3em; }
+.choices li .text { line-height: 1.3; }
+.choices .cbar { height: .55em; background: var(--wash); border-radius: 99px; overflow: hidden; }
+.choices .cbar i { display: block; height: 100%; background: var(--edge); }
+.choices .pct { font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+.choices .tag { grid-column: 2 / 4; font-weight: 800; font-size: .85em; color: var(--ok); }
+.choices .tag.you { color: var(--ink-2); }
+.choices li.right { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 8%, var(--paper)); }
+.choices li.right .cbar i { background: var(--ok); }
+.choices li.right .letter { background: var(--ok); color: #fff; }
+.board .quizres { height: 100%; display: grid; align-content: center; gap: calc(var(--u) * 1.5); font-size: calc(var(--u) * 1.75); max-width: calc(var(--u) * 140); }
+.board .quizres .explain { font-size: .95em; }
+.board .qlist.options { list-style: none; padding: 0; font-size: calc(var(--u) * 1.9); gap: calc(var(--u) * 1.4); }
+.board .qlist.options li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7em; align-items: start; line-height: 1.3; }
+.standings { list-style: none; padding: 0; margin: 0; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), auto); grid-template-columns: 1fr 1fr; gap: .45em 3em; }
+.standings li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) 3em; gap: .8em; align-items: center; }
+.standings .place { font-weight: 800; color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
+.standings .who { display: grid; grid-template-columns: auto 1fr; gap: .1em .6em; align-items: baseline; }
+.standings .name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.standings .sub { color: var(--ink-2); font-size: .8em; }
+.standings .sbar { grid-column: 1 / -1; height: .5em; background: var(--wash); border-radius: 99px; overflow: hidden; }
+.standings .sbar i { display: block; height: 100%; background: var(--blue-deep); }
+.standings .pts { font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+.standings li.top .place { color: var(--ink); }
+.standings li.p1 .name { font-size: 1.15em; }
+.board .standwrap { height: 100%; display: grid; align-content: center; font-size: calc(var(--u) * 1.8); }
+.board .naming { display: grid; gap: calc(var(--u) * 1); align-content: center; font-size: calc(var(--u) * 1.6); }
+.board .naming h2 { font-size: 1.6em; font-weight: 800; }
+.board .tablenames { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3em 1.6em; font-size: .9em; }
+.board .tablenames li { display: grid; grid-template-columns: 1.8em minmax(0, 1fr) auto; gap: .4em; align-items: baseline; border-bottom: 1px solid var(--rule); padding: .15em 0; }
+.board .tablenames .n { color: var(--ink-2); font-weight: 700; text-align: right; }
+.board .tablenames .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+.board .tablenames li.named .nm { color: var(--ink); font-weight: 700; }
+.board .tablenames .linkish { font-size: .75em; }

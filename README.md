@@ -35,9 +35,33 @@ Question sets are files in `poll/sets/`:
   picked. Try it at [`poll/demo.html?set=ai-or-not`](https://www.kennyeaswaran.org/socsci19/poll/demo.html?set=ai-or-not).
 - **How do you use AI?** (1A): compares this class with Spring 2026 (130
   responses) and Fall 2025 (66), counted from your response sheets.
+- **Find the false statement** (1B recall game): four sets of four statements on
+  lecture 1.3 and the outside videos, as approved in the Project doc
+  `recall/1B-find-the-false-statement.md`.
 
 A set can give each page a one-line `prompt` (shown above the questions), its
 options their own `color`s (for unordered choices), and a `next` set.
+
+### Recall games
+
+A set with `scored: true` (like `poll/sets/1b-false-statement.js`) is a game,
+scored by table. Start a round of it under Setup as usual.
+
+1. **Before page 1,** the projector shows the 18 tables. Students pick their table
+   on their phones and any of them can name it; names appear as they come in.
+   **Remove** takes a name off: that table goes back to its number for the day.
+   Names stop changing when the first results are shown.
+2. **Each question:** everyone answers on their own phone (tables are encouraged
+   to talk). The results show how the class answered, the right answer and why.
+   A table scores the share of its members who got it right, where members are
+   the phones at that table that have answered so far: skipping counts as wrong,
+   arriving late doesn't.
+3. **Standings** (or the S key) shows the day's table standings at any point;
+   after the last question the big button shows the final standings. Phones show
+   each student's answer, the right one and why, and their table's score and place.
+
+Try it at [`poll/demo.html?set=1b-false-statement`](https://www.kennyeaswaran.org/socsci19/poll/demo.html?set=1b-false-statement):
+press **Simulate 100 phones** once to name some tables, then again on each question.
 
 ### Exit tickets and attendance
 

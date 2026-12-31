@@ -11,6 +11,8 @@ import { mountExitAdmin } from './exit-admin.js';
 import { newCode } from './exit-model.js';
 const asked = new URLSearchParams(location.search).get('set'); // demo.html?set=ai-or-not
 const store = memoryStore({ setId: setById(asked) ? asked : 'ai-use-survey' }); let config; store.watchConfig((c) => { config = c; });
+if (setById(asked)?.scored) store.startRound('demo-game', 'Demo', asked, { naming: true, shown: [], standings: [], names: {}, locked: [] });
+const NAMES = ['Deep Blue Crew', 'Loaded Dice', 'The Wrappers', 'Shakey', 'Team ELIZA', 'Base Models', 'Stochastic Parrots', 'Turing Testers', 'Next Token', 'Big Files'];
 const phone = h('div', { class: 'phone' }); let screen = h('div', { class: 'screen' });
 let seed = 3; let timer = null;
 const SAY = ['That the post office used AI in the 1990s', 'How many things count as AI', 'A thermostat counting as AI', 'How much people disagreed', 'The tree book'];
@@ -27,6 +29,7 @@ async function simExit() {
 const go = h('button', { class: 'btn main', type: 'button', onclick: () => {
   if (timer) return;
   if (store.exitConfig()?.state === 'open') return simExit();
+  if (setById(config.setId)?.scored && !config.page && config.naming) { NAMES.forEach((n, i) => store.saveName(config.roundId, i + 1, n).catch(() => {})); return; }
   const page = config?.page && pageOf(setById(config.setId), config.page);
   if (!page || config.state !== 'open') { go.textContent = 'Open a page for voting first'; setTimeout(() => { go.textContent = 'Simulate 100 phones'; }, 2000); return; }
   const all = simAnswers(setById(config.setId), page, 100, seed++); let k = 0;

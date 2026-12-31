@@ -13,9 +13,13 @@ export function simAnswers(set, page, phones, seed = 1, { skip = 0.04 } = {}) {
     for (const it of page.items) {
       if (r() < skip) continue;
       const opts = optionsOf(set, page, it);
-      const w = it.compare?.s26 || it.compare?.[Object.keys(it.compare || {})[0]] || opts.map(() => 1);
+      // Recall questions: some tables are better at them than others.
+      const right = [].concat(it.answer ?? []);
+      const w = right.length ? opts.map((o) => (right.includes(o.id) ? 1.5 + (k % 18) / 5 : 1))
+        : it.compare?.s26 || it.compare?.[Object.keys(it.compare || {})[0]] || opts.map(() => 1);
       answers[it.id] = opts[pick(r, w.map((x) => x + 0.3))].id;
     }
-    return { device: `sim${seed}x${k}`, page: page.id, answers, table: 1 + (k % 18) };
+    // The same made-up phone on every page, so a game's standings add up.
+    return { device: `simphone${k}`, page: page.id, answers, table: 1 + (k % 18) };
   });
 }

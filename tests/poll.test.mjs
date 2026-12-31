@@ -112,3 +112,39 @@ test('a document read over the plain web address turns into plain values', async
   } } };
   assert.deepEqual(fromRest(doc), { page: 'chatbots', state: 'shown', v: 1798675639214, result: { page: 'chatbots', n: 3, items: { chatgpt: [0, 2] } }, gone: null, open: true, x: 1.5, empty: [] });
 });
+
+test('recall standings: share right per table; skipping counts as wrong, arriving late doesn’t', async () => {
+  const { standings } = await import('../poll/js/model.js');
+  const opts = [{ id: 'a' }, { id: 'b' }];
+  const set = { pages: [{ id: 'p1', items: [{ id: 'q', options: opts, answer: 'a' }] }, { id: 'p2', items: [{ id: 'q', options: opts, answer: 'b' }] }, { id: 'p3', items: [{ id: 'q', options: opts, answer: 'a' }] }] };
+  const d = (device, page, a, table) => ({ device, page, answers: { q: a }, table });
+  const docs = [d('x1', 'p1', 'a', 1), d('x2', 'p1', 'b', 1), d('y1', 'p1', 'a', 2), d('x1', 'p2', 'b', 1), d('y1', 'p2', 'a', 2), d('y2', 'p2', 'b', 2), d('z', 'p1', 'a', null), d('x1', 'p3', 'a', 1)];
+  const r = standings(set, ['p1', 'p2'], docs); // p3 not shown yet: not counted
+  assert.deepEqual(r.pages.p1, { 1: { right: 1, members: 2 }, 2: { right: 1, members: 1 } });
+  assert.deepEqual(r.pages.p2, { 1: { right: 1, members: 2 }, 2: { right: 1, members: 2 } }); // x2 skipped; y2 arrived late
+  assert.deepEqual(r.rows, [{ table: 2, points: 1.5, place: 1 }, { table: 1, points: 1, place: 2 }]);
+  const tie = standings(set, ['p1'], [d('a1', 'p1', 'a', 3), d('b1', 'p1', 'a', 4), d('c1', 'p1', 'b', 5)]);
+  assert.deepEqual(tie.rows.map((x) => [x.table, x.place]), [[3, 1], [4, 1], [5, 3]]);
+});
+
+test('the 1B recall set: scored, one false statement per page, each explained', () => {
+  const s = SETS.find((x) => x.id === '1b-false-statement');
+  assert.equal(s.scored, true); assert.deepEqual(problemsIn(s), []);
+  for (const p of s.pages) { assert.equal(p.items.length, 1); assert.equal(p.items[0].options.length, 4); assert.ok(p.items[0].explain); }
+  assert.deepEqual(problemsIn({ id: 'x', title: 'x', scored: true, pages: [{ id: 'p', items: [{ id: 'a', options: [{ id: 'y' }, { id: 'n' }] }] }] }), ['p/a: a scored set needs an answer for every item']);
+});
+
+test('table names: only while naming is open, 1 to 24 characters, and a removed name stays removed', async () => {
+  const { memoryStore } = await import('../poll/js/store-memory.js');
+  const st = memoryStore(); let names = {};
+  await st.startRound('g', 'Game', '1b-false-statement', { naming: true });
+  st.watchNames('g', (n) => { names = n; });
+  await st.saveName('g', 7, 'Loaded Dice');
+  await assert.rejects(st.saveName('g', 7, 'x'.repeat(25)));
+  await assert.rejects(st.saveName('g', 41, 'Far table'));
+  await st.lockName('g', 7);
+  await assert.rejects(st.saveName('g', 7, 'Again'));
+  assert.deepEqual(names, { 7: { name: null, locked: true } });
+  await st.saveConfig({ naming: false });
+  await assert.rejects(st.saveName('g', 8, 'Too late'));
+});
