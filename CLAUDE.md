@@ -37,6 +37,7 @@ chatbots/             "Same prompt, many chatbots" (briefs: names-histogram.md)
   qr.svg              QR code for the student page's address
 poll/                 class poll: survey, votes, recall games (brief: ai-use-survey-and-recall-games.md)
   index.html  board.html  demo.html   phones; projector, which also runs the poll; demo
+  exit.html           exit tickets and the attendance check (instructor)
   sets/*.js           question sets, one file each (format at the top of ai-use-survey.js;
                       ai-or-not.js shows page prompts, option colors and `next`)
   js/sets.js          the list of sets the page offers; add a new file here
@@ -44,6 +45,8 @@ poll/                 class poll: survey, votes, recall games (brief: ai-use-sur
   js/chart.js         the 100% bars shared by projector and phones; colors checked with the dataviz validator
   js/rest.js          reading one document without the live connection
   js/student.js  board.js   one mount function per page
+  js/exit-*.js        exit tickets: model (codes, numbers, attendance check), config (the
+                      attendance form's address), student, board and admin parts
   js/sim.js           made-up answers for the demo and tests
 failures/             failure items from the week 1 assignment (brief: failure-items.md)
   index.html  browse.html  control.html  demo.html   form, class view, setup, demo
@@ -102,6 +105,23 @@ own collections to `firestore.rules`.
   projector page when it shows results, kept as a record.
 - Question sets live in the public repository (Kenny, Dec 30): nothing is
   graded, and reading ahead is studying.
+- Exit tickets (Kenny, Dec 31; attendance counts toward the grade). `exit/config`:
+  `meeting` (the date in Irvine, `2027-01-05`), `state` (`open`, `closed`),
+  `note` (shown on phones after sending), `v`. While it's open, phones show the
+  ticket instead of the poll. `exitTickets/{meeting}/answers/{random id}` holds
+  the two answers and nothing else (no name, table, time or code; the id is made
+  fresh for each meeting, not the poll's phone code). `exitCodes/{meeting}/codes/{code}`
+  holds `num`, the projector's number, and is create-only. The projector page puts
+  a new 4-digit number in `exitKeys/{meeting}` every 30 seconds (server time);
+  the rules accept a code only with a number from the last two minutes, so a code
+  shows the phone was in the room (or someone there relayed a fresh number).
+  Students then send their code in Kenny's attendance Google Form (UCI sign-in);
+  `exit.html` reads its download in the browser and marks a student present when
+  their code was given out that day and no one else sent it. Names never go into
+  Firebase. The database still records when each document was created, so a
+  ticket and its code could be matched by someone with database access; the
+  tool never does, and that's how to describe it to students. Never put code
+  words or numbers in the repository.
 - `fieldGuide/config`: `phase` is `write`, `test` or `key`; tables' pages
   show the test items and then the key when it changes. The items and key are
   in the page's code, so this only keeps honest people from seeing them early.

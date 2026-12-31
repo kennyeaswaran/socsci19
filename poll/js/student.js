@@ -4,6 +4,7 @@ import { h, fill, plural } from '../../shared/dom.js';
 import { setById } from './sets.js';
 import { optionsOf, pageOf, pageIndex, cleanAnswers } from './model.js';
 import { itemPanel, legend, colorsFor, fitLabels } from './chart.js';
+import { exitPart } from './exit-student.js';
 
 const mem = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(`class-poll:${k}`)) ?? d; } catch { return d; } },
@@ -38,11 +39,16 @@ export function mountStudent(root, store, { remember = true } = {}) {
   root.classList.add('student');
   root.replaceChildren(head, body, status);
 
+  // The exit ticket takes over the page while it's open.
+  const exit = exitPart({ store, keep, onChange: () => render() });
+
   const S = () => (config ? setById(config.setId) : null);
   const P = () => (S() && config.page ? pageOf(S(), config.page) : null);
   const key = () => `${config?.roundId}/${config?.page}`;
 
   function render() {
+    root.classList.toggle('exiting', exit.shows());
+    if (exit.shows()) { status.textContent = ''; return exit.render(body, head); }
     const set = S(); const page = P();
     head.querySelector('.kicker').textContent = set ? set.title : '';
     const prompt = head.querySelector('.prompt');
@@ -138,7 +144,7 @@ export function mountStudent(root, store, { remember = true } = {}) {
   const stop = store.watchConfig(apply, () => { failed = true; render(); });
   // A phone that was locked or in another app can take half a minute to hear
   // about changes on its live connection, so it asks directly when it's back.
-  const fetchNow = () => { if (document.visibilityState === 'visible') store.fetchConfig().then(apply, () => {}); };
+  const fetchNow = () => { if (document.visibilityState === 'visible') { store.fetchConfig().then(apply, () => {}); exit.fetch(); } };
   const wake = () => { if (document.visibilityState === 'visible') { store.wake(); fetchNow(); } };
   document.addEventListener('visibilitychange', wake);
   const back = (e) => { if (e.persisted) wake(); };

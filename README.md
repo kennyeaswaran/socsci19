@@ -39,6 +39,27 @@ Question sets are files in `poll/sets/`:
 A set can give each page a one-line `prompt` (shown above the questions), its
 options their own `color`s (for unordered choices), and a `next` set.
 
+### Exit tickets and attendance
+
+The last minutes of every meeting, on the same page students already have open.
+
+1. On the projector page, press **Exit ticket**, optionally add a message for
+   phones to show afterwards (a reminder with a link, say), and open it.
+2. Phones switch to two boxes (what surprised you, what confused you) and the
+   number on the projector, which changes every 30 seconds. A ticket sent with a
+   number from the last two minutes gets the student their own attendance code
+   and a button to the attendance form (Google, UCI sign-in).
+3. **Close exit ticket** when you're done. Phones that got a code keep showing it.
+4. [`poll/exit.html`](https://www.kennyeaswaran.org/socsci19/poll/exit.html)
+   shows each meeting's tickets, without names, in a shuffled order. To take
+   attendance, download the attendance form's responses there: a student is
+   present when their code was given out that day and no one else sent it; the
+   rest are listed for you to look at. **Download attendance** gives one row per
+   student and a column per meeting. The form's file is read in your browser only.
+
+The attendance form's address is in `poll/js/exit-config.js`, with the code
+box's field from its pre-filled link so the code is filled in for students.
+
 ## Same prompt, many chatbots
 
 Students ask a chatbot a set prompt and paste its reply; the projector shows how

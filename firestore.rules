@@ -97,6 +97,57 @@ service cloud.firestore {
       }
     }
 
+    // ---- /exit/ : exit tickets, and the codes students use to take attendance ----
+    // A ticket holds two answers and nothing else: no name, table, time or code.
+    // The attendance code is saved on its own, and only with a number that was
+    // on the projector in the last two minutes (the projector page keeps the
+    // recent numbers in exitKeys, which students can't read).
+
+    function exitConfig() {
+      return get(/databases/$(database)/documents/exit/config).data;
+    }
+    function exitOpen(m) {
+      let c = exitConfig();
+      return c.meeting == m && c.state == 'open';
+    }
+    function isValidTicket(t, tid) {
+      return t.keys().hasOnly(['surprise', 'confusion'])
+        && t.keys().hasAll(['surprise', 'confusion'])
+        && t.surprise is string && t.surprise.size() >= 1 && t.surprise.size() <= 1500
+        && t.confusion is string && t.confusion.size() >= 1 && t.confusion.size() <= 1500
+        && tid.matches('[a-z0-9]{12,24}');
+    }
+    function isFreshNumber(m, n) {
+      let nums = get(/databases/$(database)/documents/exitKeys/$(m)).data.nums;
+      return n is string && n.matches('[0-9]{4}') && ('k' + n) in nums
+        && nums['k' + n] > request.time - duration.value(120, 's');
+    }
+
+    match /exit/config {
+      allow get: if true;
+      allow write: if isInstructor();
+    }
+    match /exitKeys/{m} {
+      allow read, write: if isInstructor();
+    }
+    match /exitTickets/{m} {
+      allow read, write: if isInstructor();
+      match /answers/{tid} {
+        allow create, update: if exitOpen(m) && isValidTicket(request.resource.data, tid);
+        allow read, delete: if isInstructor();
+      }
+    }
+    match /exitCodes/{m} {
+      allow read, write: if isInstructor();
+      // Create only: a code already taken can't be claimed again.
+      match /codes/{code} {
+        allow create: if exitOpen(m) && code.matches('[a-z]{3,9}-[0-9]{3}')
+          && request.resource.data.keys().hasOnly(['num']) && request.resource.data.keys().hasAll(['num'])
+          && isFreshNumber(m, request.resource.data.num);
+        allow read, delete: if isInstructor();
+      }
+    }
+
     // ---- /fieldGuide/ : which phase the 2A field guide is in ----
 
     match /fieldGuide/config {

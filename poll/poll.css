@@ -126,3 +126,51 @@ table.numbers thead th { font-weight: 600; color: var(--ink-2); vertical-align: 
 @media (max-width: 60rem) { .demo { height: auto; } .demo .split { grid-template-columns: minmax(0, 1fr); } .demo .screen { height: 60vw; min-height: 26rem; } }
 .board .kicker { display: flex; flex-wrap: wrap; gap: 0 1.4em; }
 .board .kicker .pageno { font-weight: 600; color: var(--ink); }
+
+/* ---- exit ticket ---- */
+.student.exiting .tablebox { display: none; }
+.exitform { display: grid; gap: 1.1rem; }
+.exitfield { display: grid; gap: .35rem; font-weight: 700; font-size: 1.05rem; line-height: 1.3; }
+.exitfield textarea { font-weight: 400; resize: vertical; min-height: 5.5rem; }
+.exitfield .num { width: 7ch; font-size: 1.6rem; letter-spacing: .12em; font-variant-numeric: tabular-nums; font-weight: 700; text-align: center; }
+.exitmsg:empty { display: none; }
+.small { font-size: .88rem; }
+.exitdone { display: grid; gap: 1rem; justify-items: start; }
+.exitdone .sent { font-size: 1.3rem; font-weight: 800; }
+.exitdone .codebox { display: grid; gap: .2rem; justify-items: start; padding: .9rem 1.1rem; border: 2px solid var(--ink); border-radius: .6rem; }
+.exitdone .codebox .code { font-size: 2rem; font-weight: 800; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.exitdone .checkin { font-size: 1.1rem; padding: .7rem 1.2rem; text-decoration: none; }
+.exitnote { white-space: pre-line; padding: .8rem 1rem; background: var(--wash); border-radius: .5rem; overflow-wrap: anywhere; }
+
+.board .exitstage { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--u) * 24); gap: calc(var(--u) * 4); align-items: center; }
+.board .exitsteps { display: grid; gap: calc(var(--u) * 3); align-content: center; }
+.board .exitsteps ol { margin: 0; padding-left: 1.3em; display: grid; gap: calc(var(--u) * .8); font-size: calc(var(--u) * 2.3); line-height: 1.25; }
+.board .exitsteps ol li::marker { color: var(--ink-2); font-weight: 700; }
+.board .bignum { display: grid; justify-items: start; gap: calc(var(--u) * .4); }
+.board .bignum .label { font-size: calc(var(--u) * 1.6); color: var(--ink-2); font-weight: 600; }
+.board .bignum .num { font-size: calc(var(--u) * 13); font-weight: 800; line-height: 1; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.board .timebar { width: calc(var(--u) * 40); height: calc(var(--u) * .7); background: var(--rule); border-radius: 99px; overflow: hidden; }
+.board .timebar span { display: block; height: 100%; background: var(--ink-2); transform-origin: left; animation-name: drain; animation-timing-function: linear; animation-fill-mode: forwards; }
+@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .board .timebar span { animation: none; } }
+.board .troublenote { display: none; color: var(--bad); font-size: calc(var(--u) * 1.4); font-weight: 600; }
+.board .bignum.trouble .troublenote { display: block; }
+.board .bignum.trouble .num { color: var(--ink-2); }
+
+/* ---- exit tickets: instructor page ---- */
+.admin { max-width: 62rem; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; display: grid; gap: 2rem; }
+.admin > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .5rem 1rem; }
+.admin h1 { font-size: 1.9rem; font-weight: 800; }
+.admin h2 { font-size: 1.35rem; font-weight: 800; margin-bottom: .6rem; }
+.admin h3 { font-size: 1.1rem; margin: 1rem 0 .3rem; }
+.admin section { display: grid; gap: .8rem; }
+.admin .field { width: auto; }
+.admin .tickets { list-style: none; padding: 0; margin: 0; display: grid; gap: .7rem; }
+.admin .tickets li { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; padding: .8rem 0; border-bottom: 1px solid var(--rule); }
+.admin .tickets p { white-space: pre-line; overflow-wrap: anywhere; }
+.admin .tag { display: block; font-size: .8rem; font-weight: 700; color: var(--ink-2); margin-bottom: .15rem; }
+.admin .results { display: grid; gap: .8rem; }
+@media (max-width: 40rem) { .admin .tickets li { grid-template-columns: 1fr; gap: .5rem; } }
+.demo .screen.scroll { overflow: auto; }
+.admin table.numbers { width: auto; }
+.admin table.numbers th, .admin table.numbers td { text-align: left; padding-right: 1.4em; }

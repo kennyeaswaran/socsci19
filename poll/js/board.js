@@ -4,6 +4,7 @@ import { h, fill, plural, tally as marks } from '../../shared/dom.js';
 import { SETS, setById } from './sets.js';
 import { tally, toCsv, pageOf, pageIndex, optionsOf } from './model.js';
 import { itemPanel, legend, colorsFor, table, fitLabels } from './chart.js';
+import { exitBoard } from './exit-board.js';
 
 const newRoundId = () => `r${new Date().toISOString().slice(0, 10)}-${Math.random().toString(36).slice(2, 6)}`;
 const slug = (s) => (s || 'poll').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'poll';
@@ -15,6 +16,8 @@ export function mountBoard(root, store) {
   root.classList.add('board');
 
   const fail = (e) => { st.error = e; render(); };
+  // While the exit ticket is open, it has the whole screen.
+  const ex = exitBoard(store, { onChange: () => render(), fail });
   function gate() {
     const box = (title, text, ...kids) => { root.replaceChildren(h('div', { class: 'gate' }, h('h1', {}, title), text && h('p', {}, text), kids)); return true; };
     if (st.error) {
@@ -31,7 +34,11 @@ export function mountBoard(root, store) {
         h('p', { class: 'row' }, h('button', { class: 'btn main', onclick: async () => { try { await store.signIn(); } catch (e) { msg.textContent = `Sign-in didn’t finish (${e.code || e.message}).`; } } }, 'Sign in with Google'),
           h('a', { class: 'btn', href: './' }, 'Student page')), msg);
     }
-    if (st.config === null || !setById(st.config.setId)) return box('Start a round', 'A round is one class’s answers to one question set.', newRoundForm());
+    if (ex.isOpen()) return false;
+    if (st.config === null || !setById(st.config.setId)) {
+      return box('Start a round', 'A round is one class’s answers to one question set.', newRoundForm(),
+        h('p', {}, 'Or ', h('button', { class: 'linkish', type: 'button', onclick: () => ex.openDialog(setup) }, 'open the exit ticket'), '.'), setup);
+    }
     return false;
   }
 
@@ -117,6 +124,7 @@ export function mountBoard(root, store) {
       h('span', { class: 'status' }, st.config.roundName),
       p && st.config.state === 'shown' && h('button', { class: 'btn small', type: 'button', onclick: () => { numbers = !numbers; renderStage(); renderFoot(); } }, numbers ? 'Chart' : 'Numbers'),
       p && st.config.state !== 'open' && st.answers.some((a) => a.page === p.id) && h('button', { class: 'btn small', type: 'button', disabled: busy, onclick: () => go(p.id, 'open') }, 'Reopen voting'),
+      h('button', { class: 'btn small', type: 'button', onclick: () => ex.openDialog(setup) }, 'Exit ticket'),
       h('button', { class: 'btn small', type: 'button', onclick: openSetup }, 'Setup'),
       h('button', { class: 'btn main', type: 'button', disabled: busy, onclick: act, id: 'primary' }, label));
   }
@@ -157,33 +165,36 @@ export function mountBoard(root, store) {
   function save(name, csv) { const a = h('a', { href: URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv' })), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 
   addEventListener('keydown', (e) => {
-    if (!st.config || setup.open || ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName) || busy) return;
+    if (!st.config || ex.isOpen() || setup.open || ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName) || busy) return;
     if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); primary()[1](); }
     if (e.key === 'n' || e.key === 'N') { numbers = !numbers; renderStage(); renderFoot(); }
   });
 
   let resized = null;
-  addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(() => { if (st.config && root.contains(top) && st.config.state === 'shown') renderStage(); }, 200); });
+  addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(() => { if (st.config && root.contains(top) && !ex.isOpen() && st.config.state === 'shown') renderStage(); }, 200); });
 
   function render() {
     if (gate()) return;
     if (!root.contains(top)) root.replaceChildren(...page);
+    root.classList.toggle('exiting', ex.isOpen());
+    if (ex.isOpen()) { ex.renderTop(top); ex.renderStage(stage); ex.renderFoot(foot); return; }
     renderTop(); renderStage(); renderFoot();
   }
 
-  let offUser = () => {}; let offConfig = null;
+  let offUser = () => {}; let offConfig = null; let offExit = null;
   queueMicrotask(() => { offUser = store.watchUser((u) => {
-    st.user = u || null; st.error = null; offConfig?.(); offConfig = null;
+    st.user = u || null; st.error = null; offConfig?.(); offConfig = null; offExit?.(); offExit = null;
     if (!st.user) { offAnswers?.(); offAnswers = null; round = null; st.config = undefined; return render(); }
     render();
+    offExit = ex.watch();
     offConfig = store.watchConfig((c) => {
       st.config = c;
       if (c && c.roundId !== round) {
         offAnswers?.(); round = c.roundId; st.answers = []; before = 0;
-        offAnswers = store.watchAnswers(round, (a) => { st.answers = a; if (st.config && !st.error && setById(st.config.setId)) { renderTop(); if (st.config.state !== 'shown') renderStage(); renderFoot(); } }, fail);
+        offAnswers = store.watchAnswers(round, (a) => { st.answers = a; if (st.config && !st.error && !ex.isOpen() && setById(st.config.setId)) { renderTop(); if (st.config.state !== 'shown') renderStage(); renderFoot(); } }, fail);
       }
       render();
     }, fail);
   }); });
-  return () => { offUser(); offConfig?.(); offAnswers?.(); };
+  return () => { offUser(); offConfig?.(); offAnswers?.(); offExit?.(); };
 }
