@@ -104,15 +104,19 @@ export function problemsIn(set) {
   const out = [];
   const ids = new Set();
   if (!set.id || !set.title || !Array.isArray(set.pages) || !set.pages.length) out.push('needs id, title and pages');
+  if (set.next !== undefined && (typeof set.next !== 'string' || set.next === set.id)) out.push('next must name another set');
   for (const p of set.pages || []) {
     if (ids.has(p.id)) out.push(`page ${p.id} twice`); ids.add(p.id);
     if (!/^[a-z0-9-]{1,40}$/.test(p.id)) out.push(`page id ${p.id}`);
     if (!p.items?.length || p.items.length > 20) out.push(`page ${p.id}: 1 to 20 items`);
+    if (p.prompt !== undefined && (typeof p.prompt !== 'string' || p.prompt.length > 200)) out.push(`page ${p.id}: prompt over 200 characters`);
     const items = new Set();
     for (const it of p.items || []) {
       if (items.has(it.id)) out.push(`${p.id}/${it.id} twice`); items.add(it.id);
       const opts = optionsOf(set, p, it);
       if (opts.length < 2) out.push(`${p.id}/${it.id}: no options`);
+      if (opts.some((o) => o.color && !/^#[0-9a-f]{6}$/i.test(o.color))) out.push(`${p.id}/${it.id}: colors must be #rrggbb`);
+      if (opts.some((o) => o.color) && !opts.every((o) => o.color)) out.push(`${p.id}/${it.id}: give every option a color, or none`);
       for (const [k, c] of Object.entries(it.compare || {})) {
         if (!set.compare?.some((x) => x.id === k)) out.push(`${p.id}/${it.id}: unknown comparison ${k}`);
         if (c.length !== opts.length) out.push(`${p.id}/${it.id}: ${k} has ${c.length} counts for ${opts.length} options`);

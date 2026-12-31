@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SETS } from '../poll/js/sets.js';
 import { tally, percents, tableScores, toCsv, cleanAnswers, problemsIn, optionsOf } from '../poll/js/model.js';
-import { colorsFor } from '../poll/js/chart.js';
+import { colorsFor, textOn } from '../poll/js/chart.js';
 import { simAnswers } from '../poll/js/sim.js';
 
 const survey = SETS.find((s) => s.id === 'ai-use-survey');
@@ -76,6 +76,23 @@ test('the spreadsheet has one row per phone, labels not codes, and no formulas',
 test('colors: grays for not using it, then a light-to-dark blue ramp', () => {
   const c = colorsFor(optionsOf(survey, survey.pages[0], survey.pages[0].items[0]));
   assert.deepEqual(c, ['#acb3bb', '#7f8893', '#84b9f3', '#519ced', '#2370cd', '#1757ac', '#0e3d7e']);
+});
+
+test('AI or not: the same items on every page, each page with its own colors and prompt', () => {
+  const aon = SETS.find((s) => s.id === 'ai-or-not');
+  const ids = aon.pages[0].items.map((it) => it.id);
+  for (const p of aon.pages) {
+    assert.deepEqual(p.items.map((it) => it.id), ids, p.id);
+    assert.ok(p.prompt, p.id);
+  }
+  const verbs = optionsOf(aon, aon.pages[1], aon.pages[1].items[0]);
+  assert.deepEqual(colorsFor(verbs), ['#257de0', '#f47230', '#00b894', '#f2a600']);
+  assert.deepEqual(colorsFor(optionsOf(aon, aon.pages[2], aon.pages[2].items[0])), ['#84b9f3', '#2370cd', '#0e3d7e']);
+  assert.deepEqual(['#257de0', '#2370cd', '#0e3d7e'].map(textOn), ['#fff', '#fff', '#fff']);
+  assert.deepEqual(['#f47230', '#00b894', '#f2a600', '#acb3bb', '#84b9f3', '#519ced'].map(textOn), Array(6).fill('#0b1a30'));
+  assert.ok(SETS.some((s) => s.id === aon.next), 'the set after it exists');
+  const bad = { id: 'x', title: 'x', pages: [{ id: 'p', prompt: 'y'.repeat(201), items: [{ id: 'a', options: [{ id: 'y', color: 'blue' }, { id: 'n' }] }] }] };
+  assert.deepEqual(problemsIn(bad), ['page p: prompt over 200 characters', 'p/a: colors must be #rrggbb', 'p/a: give every option a color, or none']);
 });
 
 test('made-up answers are valid and roughly follow Spring 2026', () => {

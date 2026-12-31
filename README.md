@@ -26,8 +26,18 @@ results, go on to the next.
    corner with a Change button.
 4. **Setup → Download this round** gives a spreadsheet, one row per phone.
 
-Question sets are files in `poll/sets/`. The survey compares this class with
-Spring 2026 (130 responses) and Fall 2025 (66), counted from your response sheets.
+Question sets are files in `poll/sets/`:
+
+- **AI or not?** (1A): the same 13 everyday systems on five pages, sorted with
+  lecture 1.2's map: AI or not, the four verbs, tool or agent, then (optional)
+  embodied or not and symbolic or neural. Its last page's button starts a round
+  of the survey; to stop after page 3, use Setup, where the survey is already
+  picked. Try it at [`poll/demo.html?set=ai-or-not`](https://www.kennyeaswaran.org/socsci19/poll/demo.html?set=ai-or-not).
+- **How do you use AI?** (1A): compares this class with Spring 2026 (130
+  responses) and Fall 2025 (66), counted from your response sheets.
+
+A set can give each page a one-line `prompt` (shown above the questions), its
+options their own `color`s (for unordered choices), and a `next` set.
 
 ## Same prompt, many chatbots
 

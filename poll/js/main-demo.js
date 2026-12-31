@@ -7,7 +7,8 @@ import { mountBoard } from './board.js';
 import { setById } from './sets.js';
 import { pageOf } from './model.js';
 import { simAnswers } from './sim.js';
-const store = memoryStore(); let config; store.watchConfig((c) => { config = c; });
+const asked = new URLSearchParams(location.search).get('set'); // demo.html?set=ai-or-not
+const store = memoryStore({ setId: setById(asked) ? asked : 'ai-use-survey' }); let config; store.watchConfig((c) => { config = c; });
 const phone = h('div', { class: 'phone' }); const screen = h('div', { class: 'screen' });
 let seed = 3; let timer = null;
 const go = h('button', { class: 'btn main', type: 'button', onclick: () => {

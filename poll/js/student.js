@@ -32,7 +32,7 @@ export function mountStudent(root, store, { remember = true } = {}) {
     fill(tableBox, sel, table && h('button', { class: 'linkish', type: 'button', onclick: () => renderTable() }, 'Cancel'));
   }
   renderTable();
-  const head = h('header', {}, h('div', { class: 'toprow' }, h('p', { class: 'kicker' }), tableBox), h('h1', {}));
+  const head = h('header', {}, h('div', { class: 'toprow' }, h('p', { class: 'kicker' }), tableBox), h('h1', {}), h('p', { class: 'prompt', hidden: true }));
   const body = h('div', { class: 'body' });
   const status = h('p', { class: 'status', 'aria-live': 'polite' });
   root.classList.add('student');
@@ -45,6 +45,8 @@ export function mountStudent(root, store, { remember = true } = {}) {
   function render() {
     const set = S(); const page = P();
     head.querySelector('.kicker').textContent = set ? set.title : '';
+    const prompt = head.querySelector('.prompt');
+    prompt.textContent = page?.prompt || ''; prompt.hidden = !page?.prompt || config?.state === 'shown';
     if (failed || !config || !set || !page) {
       head.querySelector('h1').textContent = 'Class poll';
       fill(body, h('p', { class: failed ? 'notice bad' : 'notice' }, failed ? 'This page can’t reach the class database. Check your connection, then reload.'

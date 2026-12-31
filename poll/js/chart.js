@@ -7,10 +7,12 @@ import { optionsOf, percents } from './model.js';
 // two grays for "doesn't use it", then a blue ramp for using it, light to dark.
 const GRAYS = ['#acb3bb', '#7f8893'];
 const BLUES = { 1: ['#2370cd'], 2: ['#84b9f3', '#1757ac'], 3: ['#84b9f3', '#2370cd', '#0e3d7e'], 4: ['#84b9f3', '#519ced', '#1757ac', '#0e3d7e'], 5: ['#84b9f3', '#519ced', '#2370cd', '#1757ac', '#0e3d7e'] };
-const DARK_TEXT = new Set(['#acb3bb', '#84b9f3', '#519ced']);
+const DARK = '#0b1a30';
 
-/** A color for each option: "none" tones get grays, the rest a blue ramp. */
+/** A color for each option: a set's own colors where it gives them (for
+ * unordered scales), else grays for "none" tones and a blue ramp for the rest. */
 export function colorsFor(options) {
+  if (options.every((o) => o.color)) return options.map((o) => o.color);
   const none = options.filter((o) => o.tone === 'none').length;
   const blues = BLUES[Math.min(5, options.length - none)] || BLUES[5];
   let g = 0; let b = 0;
@@ -21,16 +23,25 @@ export function legend(options, colors, { short = false } = {}) {
   return h('ul', { class: 'legend' }, options.map((o, i) => h('li', {}, h('i', { style: { background: colors[i] } }), short && o.short ? o.short : o.label)));
 }
 
+// White text where it reads well on the segment's color, else dark text.
+const lum = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+  .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  .reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+export function textOn(hex) {
+  const l = lum(hex); const white = 1.05 / (l + 0.05); const dark = (l + 0.05) / (lum(DARK) + 0.05);
+  return white >= 4 || white >= dark ? '#fff' : DARK;
+}
+
 /** One 100% bar. Percentages print inside a segment only when it's wide enough. */
-export function bar(label, counts, options, colors, { minLabel = 8, mark = null } = {}) {
+export function bar(label, counts, options, colors, { minLabel = 8, mark = null, solo = false } = {}) {
   const n = counts.reduce((s, x) => s + x, 0);
   const pct = percents(counts);
-  return h('div', { class: 'barrow' },
-    h('span', { class: 'who' }, label),
+  return h('div', { class: solo ? 'barrow solo' : 'barrow' },
+    !solo && h('span', { class: 'who' }, label),
     h('span', { class: 'bar', role: 'img', 'aria-label': `${label}: ${options.map((o, i) => `${o.label} ${pct[i]}%`).join(', ')}` },
       n === 0 ? h('span', { class: 'empty' }, 'no answers') : counts.map((c, i) => c > 0 && h('span', {
         class: `seg${mark === i ? ' mine' : ''}`,
-        style: { flex: `${c} 0 0`, background: colors[i], color: DARK_TEXT.has(colors[i]) ? '#0b1a30' : '#fff' },
+        style: { flex: `${c} 0 0`, background: colors[i], color: textOn(colors[i]) },
         title: `${options[i].label}: ${pct[i]}% (${c})`,
       }, pct[i] >= minLabel ? `${pct[i]}%` : ''))),
     h('span', { class: 'n' }, n ? `${n}` : ''));
@@ -43,7 +54,7 @@ export function itemPanel(set, page, item, counts, { mine = null, compareShown =
   return h('section', { class: 'panel' },
     h('h3', {}, item.text),
     h('div', { class: 'bars' },
-      bar('This class', counts, options, colors, { minLabel, mark }),
+      bar('This class', counts, options, colors, { minLabel, mark, solo: !(set.compare || []).length }),
       compareShown && (set.compare || []).filter((c) => item.compare?.[c.id]).map((c) => bar(c.label, item.compare[c.id], options, colors, { minLabel })),
       compareShown && !item.compare && (set.compare || []).length > 0 && h('p', { class: 'new' }, 'New this term')),
     mine !== null && h('p', { class: 'yours' }, 'You: ', h('strong', {}, options[mark]?.short || options[mark]?.label || 'no answer')));

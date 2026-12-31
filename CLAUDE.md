@@ -37,7 +37,8 @@ chatbots/             "Same prompt, many chatbots" (briefs: names-histogram.md)
   qr.svg              QR code for the student page's address
 poll/                 class poll: survey, votes, recall games (brief: ai-use-survey-and-recall-games.md)
   index.html  board.html  demo.html   phones; projector, which also runs the poll; demo
-  sets/*.js           question sets, one file each (format at the top of ai-use-survey.js)
+  sets/*.js           question sets, one file each (format at the top of ai-use-survey.js;
+                      ai-or-not.js shows page prompts, option colors and `next`)
   js/sets.js          the list of sets the page offers; add a new file here
   js/model.js         tallies, percentages, table scores, spreadsheet, checking a set
   js/chart.js         the 100% bars shared by projector and phones; colors checked with the dataviz validator

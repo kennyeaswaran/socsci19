@@ -37,7 +37,7 @@ export function mountBoard(root, store) {
 
   function newRoundForm() {
     const name = h('input', { class: 'field', value: `${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`, 'aria-label': 'Round name' });
-    const pick = h('select', { class: 'field', 'aria-label': 'Question set' }, SETS.map((s) => h('option', { value: s.id, selected: s.id === st.config?.setId }, s.title)));
+    const pick = h('select', { class: 'field', 'aria-label': 'Question set' }, SETS.map((s) => h('option', { value: s.id, selected: s.id === ((st.config && S()?.next) || st.config?.setId) }, s.title)));
     const msg = h('p', { class: 'bad-text' });
     return h('div', { class: 'stack' }, h('label', {}, 'Question set', pick), h('label', {}, 'Round name', name),
       h('p', { class: 'row' }, h('button', { class: 'btn main', onclick: async () => { try { await store.startRound(newRoundId(), name.value.trim() || 'Round', pick.value); setup.close?.(); } catch (e) { e.code === 'permission-denied' ? fail(e) : (msg.textContent = e.message); } } }, 'Start round')), msg);
@@ -81,7 +81,8 @@ export function mountBoard(root, store) {
     }
     const fresh = before; before = t.n;
     fill(stage, h('div', { class: 'voting' },
-      h('ol', { class: 'qlist' }, p.items.map((it) => h('li', {}, it.text))),
+      h('div', { class: 'qcol' }, p.prompt && h('p', { class: 'prompt' }, p.prompt),
+        h('ol', { class: `qlist${p.items.length > 7 ? ' long' : ''}` }, p.items.map((it) => h('li', {}, it.text)))),
       h('div', { class: 'side' }, join(true),
         h('div', { class: 'strokes', 'aria-hidden': 'true' }, marks(t.n, fresh)),
         h('p', { class: 'statehint' }, st.config.state === 'open' ? 'Voting is open' : 'Voting is closed'))));
@@ -94,7 +95,16 @@ export function mountBoard(root, store) {
     if (st.config.state === 'closed' && !st.answers.some((a) => a.page === p.id)) return ['Start voting', () => go(p.id, 'open')];
     if (st.config.state === 'closed') return ['Show results', () => show(p)];
     if (i < set.pages.length - 1) return [`Next: ${set.pages[i + 1].title}`, () => go(set.pages[i + 1].id, 'open')];
+    const after = set.next && setById(set.next);
+    if (after) return [`Next: ${after.title}`, () => nextRound(after.id)];
     return ['Back to the start', () => go(null, 'closed')];
+  }
+  // A set can name the one that follows it in class (`next`); its last page then
+  // offers a fresh round of that set, with the same round name.
+  async function nextRound(sid) {
+    busy = true; renderFoot();
+    try { await store.startRound(newRoundId(), st.config.roundName, sid); } catch (e) { return fail(e); }
+    busy = false; numbers = false; render();
   }
 
   function renderFoot() {
@@ -141,7 +151,7 @@ export function mountBoard(root, store) {
       h('h3', {}, 'Earlier rounds'), past,
       h('p', { class: 'row' }, !store.demo && h('button', { class: 'linkish', onclick: () => store.signOut() }, 'Sign out'), h('button', { class: 'btn', onclick: () => setup.close() }, 'Close')));
     setup.showModal();
-    store.listRounds().then((l) => fill(past, h('ul', { class: 'plain' }, l.map((r) => h('li', { class: 'row' }, h('span', { class: 'grow' }, r.name, r.id === st.config.roundId && ' (current)'),
+    store.listRounds().then((l) => fill(past, h('ul', { class: 'plain' }, l.map((r) => h('li', { class: 'row' }, h('span', { class: 'grow' }, r.name, setById(r.setId) && `: ${setById(r.setId).title}`, r.id === st.config.roundId && ' (current)'),
       h('button', { class: 'btn small', onclick: async () => { const s = setById(r.setId); if (s) save(`${slug(r.name)}.csv`, toCsv(s, await store.readRound(r.id))); } }, 'Download')))))).catch((e) => fill(past, h('p', { class: 'bad-text' }, e.message)));
   }
   function save(name, csv) { const a = h('a', { href: URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv' })), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
