@@ -28,7 +28,7 @@ table.numbers th:first-child, table.numbers td:nth-child(2) { text-align: left; 
 table.numbers thead th { font-weight: 600; color: var(--ink-2); vertical-align: bottom; }
 
 /* ---- phones ---- */
-.student { max-width: 40rem; margin: 0 auto; padding: 1rem 1rem 5.5rem; display: grid; gap: 1rem; }
+.student { max-width: 40rem; margin: 0 auto; padding: 1rem 1rem 4rem; display: grid; gap: 1rem; }
 .student header { display: grid; gap: .3rem; }
 .student .kicker { color: var(--ink-2); font-size: .95rem; }
 .student h1 { font-size: 1.8rem; font-weight: 800; letter-spacing: -.01em; }
@@ -41,7 +41,7 @@ table.numbers thead th { font-weight: 600; color: var(--ink-2); vertical-align: 
 .opt { min-height: 2.6rem; padding: .3rem .75rem; border: 1.5px solid var(--edge); border-radius: .5rem; background: var(--paper); cursor: pointer; font-size: .95rem; text-align: left; }
 .opt:hover { background: var(--wash); }
 .opt[aria-checked="true"] { background: var(--blue-deep); border-color: var(--blue-deep); color: #fff; font-weight: 700; }
-.student .status { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom)); background: var(--ink); color: var(--paper); text-align: center; font-weight: 600; }
+.student .status { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: .4rem 1rem calc(.4rem + env(safe-area-inset-bottom)); background: var(--ink); color: var(--paper); text-align: center; font-weight: 600; font-size: .92rem; line-height: 1.3; }
 .student .status:empty { display: none; }
 .student .status.bad { background: var(--bad); }
 .student .panels { display: grid; gap: 1.2rem; font-size: .95rem; }
@@ -94,7 +94,7 @@ table.numbers thead th { font-weight: 600; color: var(--ink-2); vertical-align: 
 .board .pg:hover { background: var(--wash); }
 .board .pg[aria-current="page"] { background: var(--marker); border-color: var(--ink); }
 .board footer .status { color: var(--ink-2); }
-.setup { max-width: min(40rem, 94vw); border: 0; border-radius: .7rem; padding: 1.4rem 1.5rem; background: var(--paper); color: var(--ink); display: grid; gap: .8rem; }
+.setup { max-width: min(40rem, 94vw); border: 0; border-radius: .7rem; padding: 1.4rem 1.5rem; background: var(--paper); color: var(--ink); gap: .8rem; }
 .setup[open] { display: grid; }
 .setup::backdrop { background: rgb(10 20 40 / .55); }
 .setup h2 { font-size: 1.5rem; }

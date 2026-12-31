@@ -78,7 +78,7 @@ export default {
    },
    {
     "id": "gov-id",
-    "text": "Face or fingerprint recognition by the government (e.g. at border control)",
+    "text": "Face or fingerprint recognition by the government (e.g., at border control)",
     "compare": {
      "s26": [
       12,
@@ -284,7 +284,7 @@ export default {
   "items": [
    {
     "id": "vacuum",
-    "text": "Robot vacuum (e.g. Roomba)",
+    "text": "Robot vacuum (e.g., Roomba)",
     "compare": {
      "s26": [
       9,
@@ -308,7 +308,7 @@ export default {
    },
    {
     "id": "self-drive-car",
-    "text": "Self-driving mode in a personal car (e.g. Tesla “Full Self-Driving”, Ford BlueCruise)",
+    "text": "Self-driving mode in a personal car (e.g., Tesla “Full Self-Driving”, Ford BlueCruise)",
     "compare": {
      "s26": [
       4,
@@ -332,7 +332,7 @@ export default {
    },
    {
     "id": "robotaxi",
-    "text": "Self-driving ride-hail (e.g. Waymo, Zoox)",
+    "text": "Self-driving ride-hail (e.g., Waymo, Zoox, Tesla Robotaxi)",
     "compare": {
      "s26": [
       5,
@@ -356,7 +356,7 @@ export default {
    },
    {
     "id": "starship",
-    "text": "Starship food delivery robots",
+    "text": "UCI food delivery robots (Starship before summer 2026, Grubhub recently)",
     "compare": {
      "s26": [
       8,
@@ -626,7 +626,7 @@ export default {
    },
    {
     "id": "chat-images",
-    "text": "Making images inside a chatbot (e.g. ChatGPT, Gemini)"
+    "text": "Making images inside a chatbot (e.g., ChatGPT, Gemini)"
    }
   ]
  },
@@ -637,19 +637,19 @@ export default {
   "items": [
    {
     "id": "browser-agent",
-    "text": "An agent that works in your browser or computer (e.g. Claude in Chrome, Perplexity Comet, ChatGPT’s agent)"
+    "text": "An agent that works in your browser or computer (e.g., Claude Code or Cowork, Perplexity Comet, ChatGPT Codex)"
    },
    {
     "id": "personal-agent",
-    "text": "An always-on personal agent (e.g. OpenClaw, ChatGPT’s Dots)"
+    "text": "An always-on personal agent (e.g., OpenClaw, Meta’s Muse, ChatGPT’s Dots)"
    },
    {
     "id": "voice",
-    "text": "Voice assistants (e.g. Siri, Alexa, Gemini Live)"
+    "text": "Voice assistants (e.g., Siri, Alexa, Gemini Live)"
    },
    {
     "id": "companion",
-    "text": "AI companions or characters (e.g. Character.AI)"
+    "text": "AI companions or characters (e.g., Character.AI)"
    }
   ]
  }

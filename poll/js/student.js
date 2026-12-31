@@ -68,7 +68,7 @@ export function mountStudent(root, store, { remember = true } = {}) {
     const k = Object.keys(cleanAnswers(set, page, answers)).length; const all = page.items.length;
     const same = JSON.stringify(saved) === JSON.stringify(answers);
     status.className = `status${note ? ' bad' : ''}`;
-    status.textContent = note || (k === 0 ? `${all} questions on this page.` : `${k} of ${all} answered${pending || !same ? ', saving…' : ', saved'}.${k === all ? ' Change any answer until voting closes.' : ''}`);
+    status.textContent = note || (k === 0 ? `${all} questions on this page` : `${k} of ${all} answered, ${pending || !same ? 'saving…' : 'saved'}`);
   }
 
   function mineList(set, page) {
