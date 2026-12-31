@@ -230,3 +230,29 @@ the fiction assigner, it runs in your browser and sends nothing anywhere.
    first to replace an older table). **Download the list** and keep it: it has the
    emails, and you open it here next time.
 
+## Publishing the database rules
+
+Pushing a change to `firestore.rules` publishes it by itself
+(`.github/workflows/publish-rules.yml`), with your address in place of
+`INSTRUCTOR_EMAIL`. A mistake in the rules stops it before anything changes, and
+the live rules stay as they were. The Actions tab shows each run: a green check
+means published.
+
+It needs two repository secrets, set up once:
+
+1. In the Google Cloud console, open the project **socsci19-class-tools**, then
+   **IAM & Admin → Service accounts → Create service account**. Name it
+   `publish-rules`, give it the role **Firebase Rules Admin** (nothing else),
+   and finish.
+2. Open it, then **Keys → Add key → Create new key → JSON**. A file downloads.
+3. In this repository on GitHub: **Settings → Secrets and variables → Actions →
+   New repository secret**. Add `FIREBASE_RULES_KEY` with the whole contents of
+   that file, and `INSTRUCTOR_EMAIL` with the Google address you sign in with on
+   the instructor pages.
+4. Delete the downloaded file. The key can only change database rules.
+5. To try it: **Actions → Publish database rules → Run workflow**.
+
+Until the secrets are set, a push skips publishing with a warning, and the old
+way still works: paste the file into Firebase → Firestore → Rules, put your
+address in place of `INSTRUCTOR_EMAIL`, and publish.
+

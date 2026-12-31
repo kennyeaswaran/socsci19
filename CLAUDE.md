@@ -17,7 +17,10 @@ console).
 
 ```
 index.html            list of tools
-firestore.rules       security rules; pasted by hand into the Firebase console
+tools/publish-rules.py  publishes firestore.rules through the Firebase Rules API (run by the workflow below)
+.github/workflows/publish-rules.yml  Kenny adds this one by hand on GitHub: remote tools can't write in .github/
+firestore.rules       security rules; pushing a change publishes them (.github/workflows/publish-rules.yml,
+                      once Kenny has set its two secrets; README, "Publishing the database rules")
 shared/               used by every tool
   base.css  fonts/    colors, type, buttons, tally marks
   dom.js              h() and s() build elements; text is always text, never HTML

@@ -1,8 +1,10 @@
 rules_version = '2';
 
-// Paste this whole file into Firebase > Firestore > Rules and publish it.
-// Replace INSTRUCTOR_EMAIL there (not in this public file) with the Google
-// address you sign in with. Students never sign in.
+// Pushing a change to this file publishes it (.github/workflows/publish-rules.yml),
+// putting the instructor's Google address, a repository secret, in place of
+// INSTRUCTOR_EMAIL. Never write the address in this public file. By hand: paste
+// it into Firebase > Firestore > Rules, replace INSTRUCTOR_EMAIL, and publish.
+// Students never sign in.
 
 service cloud.firestore {
   match /databases/{database}/documents {
